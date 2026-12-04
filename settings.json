@@ -1,5 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "cleanupPeriodDays": 36500,
   "env": {
     "MAX_MCP_OUTPUT_TOKENS": "15000",
     "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "12",
@@ -457,7 +458,35 @@
   "spinnerTipsEnabled": false,
   "modelSettings": {
     "claude-opus-5-5": {
-      "effortLevel": "high"
+      "effortLevel": "high",
+      "autoCompactWindow": "auto"
+    },
+    "claude-fable-5-2": {
+      "autoCompactWindow": "auto"
+    },
+    "claude-sonnet-5-5": {
+      "autoCompactWindow": "auto"
+    },
+    "claude-haiku-5-5": {
+      "autoCompactWindow": "auto"
+    },
+    "claude-fable-5-1": {
+      "autoCompactWindow": "auto"
+    },
+    "claude-sonnet-5": {
+      "autoCompactWindow": "auto"
+    },
+    "claude-opus-5": {
+      "autoCompactWindow": "auto"
+    },
+    "claude-fable-5": {
+      "autoCompactWindow": "auto"
+    },
+    "claude-opus-4-8": {
+      "autoCompactWindow": "auto"
+    },
+    "claude-opus-4-7": {
+      "autoCompactWindow": "auto"
     }
   },
   "autoCompactWindow": 240000,
@@ -490,8 +519,7 @@
   "theme": "dark",
   "verbose": true,
   "switchModelsOnFlag": false,
-  "teammateMode": "auto",
-  "remoteControlAtStartup": false,
   "fileCheckpointingEnabled": false,
-  "cleanupPeriodDays": 36500
+  "teammateMode": "auto",
+  "remoteControlAtStartup": false
 }
