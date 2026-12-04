@@ -11,3 +11,4 @@ Claude Code updates a plugin only when its `plugin.json` `version` changes (the 
 | Plugin | Upstream | Notes |
 | --- | --- | --- |
 | `unreal-engine-skills-for-claude-code` | [EpicGames/unreal-engine-skills-for-claude-code-plugin](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin) | Also listed in `claude-plugins-official`; install only this copy so the two never load together. Needs a running Unreal Editor with the ModelContextProtocol and AllToolsets plugins for its MCP tools. |
+| `akii-seo-ai-search-optimizer` | [Akii SEO & AI Search Optimizer](https://github.com/akii-technologies-ltd/akii-seo-ai-search-optimizer) | MIT-licensed Claude Code plugin for website audits, structured data and content planning. Public-signal AI visibility checks run in the current Claude Code session. |
