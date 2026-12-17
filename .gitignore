@@ -201,3 +201,6 @@ service-account*.json
 .netrc
 .env.production
 auth.json
+
+# Claude Code rm guard runtime state
+rm-guard/
