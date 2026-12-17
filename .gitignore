@@ -204,3 +204,6 @@ auth.json
 
 # Claude Code rm guard runtime state
 rm-guard/
+# Claude Code per-host caches and native-host shims
+plugins/up-to-date-pins.json
+chrome/
