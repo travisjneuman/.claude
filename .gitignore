@@ -87,6 +87,7 @@ backups/
 /plugins/known_marketplaces.json
 /plugins/blocklist.json
 /plugins/.last_inuse_sweep
+/plugins/.trash/
 /plugins/store/
 /skills/synced/
 # Host-installed skill links (e.g. an OS distribution linking its own skill
