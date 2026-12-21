@@ -457,6 +457,13 @@
   "outputStyle": "default",
   "spinnerTipsEnabled": false,
   "modelSettings": {
+    "claude-opus-5-6": {
+      "effortLevel": "high",
+      "autoCompactWindow": "auto"
+    },
+    "claude-sonnet-5-6": {
+      "autoCompactWindow": "auto"
+    },
     "claude-opus-5-5": {
       "effortLevel": "high",
       "autoCompactWindow": "auto"
@@ -521,5 +528,6 @@
   "switchModelsOnFlag": false,
   "fileCheckpointingEnabled": false,
   "teammateMode": "auto",
-  "remoteControlAtStartup": false
+  "remoteControlAtStartup": false,
+  "model": "opus"
 }

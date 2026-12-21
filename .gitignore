@@ -208,3 +208,5 @@ rm-guard/
 # Claude Code per-host caches and native-host shims
 plugins/up-to-date-pins.json
 chrome/
+# Buddy plugin runtime state (holds an account id)
+cc-plugin-buddy/

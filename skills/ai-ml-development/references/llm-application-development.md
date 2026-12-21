@@ -133,7 +133,7 @@ class ExtractionResult(BaseModel):
 client = anthropic.Anthropic()
 # Structured outputs (not forced tool_choice, which current models reject)
 response = client.messages.parse(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=16000,
     messages=[{"role": "user", "content": f"Extract entities from: {text}"}],
     output_format=ExtractionResult,
@@ -185,7 +185,7 @@ tools = [
 # Agentic loop: call LLM, execute tools, feed results back
 while True:
     response = client.messages.create(
-        model="claude-sonnet-5-5",
+        model="claude-sonnet-5-6",
         max_tokens=16000,
         messages=messages,
         tools=tools,
@@ -213,7 +213,7 @@ client = anthropic.Anthropic()
 
 # Basic message
 response = client.messages.create(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=4096,
     system="You are a helpful coding assistant.",
     messages=[
@@ -223,7 +223,7 @@ response = client.messages.create(
 
 # Streaming
 with client.messages.stream(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=4096,
     messages=[{"role": "user", "content": prompt}],
 ) as stream:
@@ -237,7 +237,7 @@ with open("screenshot.png", "rb") as f:
     image_data = base64.standard_b64encode(f.read()).decode()
 
 response = client.messages.create(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=1024,
     messages=[{
         "role": "user",
@@ -257,7 +257,7 @@ from langchain_anthropic import ChatAnthropic
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 
-llm = ChatAnthropic(model="claude-sonnet-5-5")
+llm = ChatAnthropic(model="claude-sonnet-5-6")
 
 chain = (
     ChatPromptTemplate.from_messages([

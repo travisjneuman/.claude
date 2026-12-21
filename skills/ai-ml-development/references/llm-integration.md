@@ -47,13 +47,14 @@ import anthropic
 
 client = anthropic.Anthropic()
 
-def claude_completion(prompt: str, model: str = "claude-sonnet-5-5") -> str:
+def claude_completion(prompt: str, model: str = "claude-sonnet-5-6") -> str:
     message = client.messages.create(
         model=model,
         max_tokens=1024,
         messages=[{"role": "user", "content": prompt}],
     )
-    return message.content[0].text
+    # Current models can put a thinking block first
+    return "".join(block.text for block in message.content if block.type == "text")
 ```
 
 ### LangChain

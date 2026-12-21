@@ -48,7 +48,7 @@ Fill in the real session model and numbers; the values below are an example.
 ║  Context Window Statistics                                     ║
 ╠═══════════════════════════════════════════════════════════════╣
 ║                                                                 ║
-║  Model: <current session model, e.g. claude-opus-5-5>          ║
+║  Model: <current session model, e.g. claude-opus-5-6>          ║
 ║  Context Window: 1,000,000 tokens                               ║
 ║  Auto-compact at: ~300,000 tokens (autoCompactWindow)           ║
 ║                                                                 ║
