@@ -44,7 +44,7 @@ Up: [README](../README.md) · Not here: Claude Code lifecycle hooks are in [hook
 | `fix-plugin-line-endings.ps1`       | Same, for Windows PowerShell                                  |
 | `generate-counts.mjs`, `count-inventory.mjs` | Count pipeline (see [COUNT-PIPELINE.md](../docs/COUNT-PIPELINE.md)) |
 | `check-budgets.mjs`                 | Always-on context budget check; run manually (pre-commit no longer runs it) |
-| `tune-tiers.mjs`                    | Promote/demote core-tier skills and commands from usage counts (`--apply` to write). Agents are reported only; `--move-agents` moves them, losslessly |
+| `tune-tiers.mjs`                    | Validate usage counts against `--hosts`, then rank promotions by usage. Unused entries are demoted only when every host is current and its own recorded history reaches back over the whole 30-day UTC window; one short, stale or missing host holds all demotions, and the report says why per host. Promotions don't wait for that. Use `--apply` to write. Agent moves require `--move-agents`. Exit 3 means rollback was incomplete. |
 | `build-settings.mjs`                | Builds `settings.json` from `settings.base.json` plus a private `local/settings.overlay.json`. Dormant until `settings.json` stops being tracked (see `advisor-plans/README.md`, item 10) |
 | `public-output-safety.mjs`, `media-routing.mjs` | Shared libraries for publication safety and media routing; not run directly |
 

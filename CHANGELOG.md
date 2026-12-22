@@ -4,6 +4,10 @@ All notable changes to the Ultimate Claude Code Toolkit.
 
 ## [Unreleased]
 
+### Weekly tier tuning
+- Validate host coverage and usage records before changing tiers. Apply eligible demotions before ranking promotions by use count, and exclude private or disabled skills.
+- Distinguish suggested, applied and reverted changes in reports. Exit code 3 signals incomplete restoration and requires manual review before publication.
+
 ### Counts refreshed (2026-11-10)
 - Explicit source refresh through `scripts/generate-counts.mjs`: **183 skills, 10 agents, 29 commands, 7 hooks, 10 rules, 86 marketplace repos, 11,353 unique marketplace skill bodies (shown as 11,300+)**. `counts.json`, `plugin.json`, the README badges and tables, the docs that carry these numbers, `.github/social-preview.html`, the website's marketplace snapshot, the GitHub profile and the portfolio were written from the same measurement. The `claude-plugins-official` entry reuses its reviewed 2026-10-10 committed snapshot (`docs/count-inputs/`), labelled with that date.
 - Docs that still told readers to run `git submodule` commands for marketplaces (`docs/PLUGIN-MANAGEMENT.md`, `docs/reference/tooling/external-repos.md`) now give the real commands; `docs/NEW-DEVICE-SETUP.md` no longer calls `init-marketplaces.sh` legacy. The README has a November 2026 "What's New" entry.
