@@ -75,8 +75,15 @@ const GIT_VALUE = String.raw`(?:"[^"]*"|'[^']*'|[^\s;&|]+)`;
 const GIT = String.raw`\bgit(?:\s+(?:-[Cc]\s+${GIT_VALUE}|--(?:git-dir|work-tree|namespace)\s+${GIT_VALUE}|--[A-Za-z][A-Za-z-]*(?:=${GIT_VALUE})?|-[pP]))*`;
 const git = (rest) => new RegExp(GIT + rest);
 
+// `rm` with both a recursive and a force flag (any order, case or long form), aimed at / or the
+// home folder, quoted or not, with an optional trailing slash or glob.
+const RM_ROOT = new RegExp(
+  String.raw`\brm\s+(?=(?:-\S+\s+)*(?:-[a-zA-Z]*[rR]|--recursive\b))(?=(?:-\S+\s+)*(?:-[a-zA-Z]*f|--force\b))` +
+    String.raw`(?:-\S+\s+)+["']?(?:/|~|\$HOME|\$\{HOME\})/?\*?["']?/?\*?(?=\s|$|[;|&)])`,
+);
+
 const BASH_RULES = [
-  [/\brm\s+(-[a-zA-Z]*r[a-zA-Z]*f|-[a-zA-Z]*f[a-zA-Z]*r|-r\s+-f|-f\s+-r)[a-zA-Z]*\s+(\/|~|\$HOME|\$\{HOME\})(\s|\/?\*?\s*$|\/?$)/, "Recursive force delete of a filesystem or home root is blocked."],
+  [RM_ROOT, "Recursive force delete of a filesystem or home root is blocked."],
   // --force, --force-if-includes, -f or a short-flag cluster holding f (-fu), or a +refspec (origin +main).
   [git(String.raw`\s+push\b[^\n;&|]*?\s(?:--force(?:-if-includes)?(?![\w-])|-[a-zA-Z0-9]*f[a-zA-Z0-9]*(?![\w-])|["']?\+[^\s"'])`), "Force push is blocked.", "approvable"],
   [git(String.raw`\s+push\b[^\n;&|]*\s--force-with-lease(?![\w-])`), "Force push (with lease) is blocked.", "approvable"],
