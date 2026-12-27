@@ -255,7 +255,7 @@ This explicit source refresh lists public toolkit definitions; marketplace membe
 | `agent-cli-developer` | name-only | Specialist subagent: Command-line tool development, argument parsing, interactive prompts, and terminal UI sp… |  |
 | `agent-cpp-expert` | name-only | Specialist subagent: C and C++ development, modern C++ (C++17/20/23), CMake, systems programming, and memory… | `cpp` |
 | `agent-desktop-developer` | name-only | Specialist subagent: Expert desktop application developer for Electron, Tauri, and native desktop development |  |
-| `agent-desktop` | name-only | Control native desktop apps with agent-desktop accessibility snapshots and actions on macOS, Windows, or Linu… |  |
+| `agent-desktop` | core | Control native desktop apps with agent-desktop accessibility snapshots and actions on macOS, Windows, or Linu… |  |
 | `agent-embedded-developer` | name-only | Specialist subagent: Embedded systems, firmware, RTOS, microcontrollers (STM32, ESP32, Arduino), IoT, and bar… |  |
 | `agent-game-developer` | name-only | Specialist subagent: Expert game developer for Unity, Unreal Engine, and Godot game development |  |
 | `agent-macos-developer` | name-only | Specialist subagent: Expert macOS native developer for AppKit, Catalyst, and macOS-specific features |  |

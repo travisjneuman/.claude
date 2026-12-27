@@ -193,7 +193,7 @@
    "name": "agent-desktop",
    "path": "skills/agent-desktop/SKILL.md",
    "domain": "systems",
-   "tier": "name-only",
+   "tier": "core",
    "description": "Control native desktop apps with agent-desktop accessibility snapshots and actions on macOS, Windows, or Linux. Use for desktop UI tasks, never browser automation or web research."
   },
   {
