@@ -92,48 +92,25 @@ if out=$(check_repo "$SCRIPT_DIR"); then
     [[ -n "$out" ]] && PROBLEMS+="$out"$'\n'
 fi
 
-# Custom project dirs (depth 1) and nested submodules (depth up to 3)
+# Custom project dirs (depth 0) and nested repos up to depth 3 via one pruned find
+# (skips node_modules, .git internals, build caches, and avoids per-dir subshells).
 for project_dir in "${CUSTOM_PROJECT_DIRS[@]}"; do
     [[ -z "$project_dir" ]] && continue
     project_dir="${project_dir/#\~/$HOME}"
     [[ -d "$project_dir" ]] || continue
 
-    # Depth 0: the custom project dir itself, if it's a git repo
-    # (e.g. ~/projects is itself a workspace repo). Without this we'd miss
-    # divergence on the parent and only see its children. Bug from 2026-04-29.
-    if out=$(check_repo "$project_dir"); then
-        [[ -n "$out" ]] && PROBLEMS+="$out"$'\n'
-    fi
-
-    # Depth 1: top-level repos
-    for repo in "$project_dir"/*/ "$project_dir"/.*/; do
-        [[ -d "$repo" ]] || continue
-        local_base=$(basename "$repo")
-        [[ "$local_base" == "." || "$local_base" == ".." ]] && continue
-        if out=$(check_repo "${repo%/}"); then
+    while IFS= read -r git_entry; do
+        repo="${git_entry%/.git}"
+        [[ -z "$repo" || "$repo" == "$SCRIPT_DIR" ]] && continue
+        if out=$(check_repo "$repo"); then
             [[ -n "$out" ]] && PROBLEMS+="$out"$'\n'
         fi
-
-        # Depth 2: nested repos (e.g. monorepos with submodules)
-        for nested in "$repo"*/ "$repo".*/; do
-            [[ -d "$nested" ]] || continue
-            nested_base=$(basename "$nested")
-            [[ "$nested_base" == "." || "$nested_base" == ".." ]] && continue
-            if out=$(check_repo "${nested%/}"); then
-                [[ -n "$out" ]] && PROBLEMS+="$out"$'\n'
-            fi
-
-            # Depth 3: submodules of submodules (rare but covers platform monorepo layouts)
-            for nested2 in "$nested"*/ "$nested".*/; do
-                [[ -d "$nested2" ]] || continue
-                nested2_base=$(basename "$nested2")
-                [[ "$nested2_base" == "." || "$nested2_base" == ".." ]] && continue
-                if out=$(check_repo "${nested2%/}"); then
-                    [[ -n "$out" ]] && PROBLEMS+="$out"$'\n'
-                fi
-            done
-        done
-    done
+    done < <(
+        find "$project_dir" -maxdepth 4 \
+            \( -name .git -print -prune \) -o \
+            \( -type d \( -name node_modules -o -name .venv -o -name venv -o -name dist -o -name build -o -name .next -o -name .turbo -o -name target -o -name .cache -o -name __pycache__ \) -prune \) \
+            2>/dev/null | sort
+    )
 done
 
 # Cap the banner so a machine with many dirty repos cannot flood the context.

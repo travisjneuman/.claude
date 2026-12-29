@@ -528,5 +528,8 @@
   "fileCheckpointingEnabled": false,
   "teammateMode": "auto",
   "remoteControlAtStartup": false,
-  "model": "opus"
+  "model": "opus",
+  "sandbox": {
+    "enabled": false
+  }
 }
