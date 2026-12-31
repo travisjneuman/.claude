@@ -19,6 +19,19 @@
         "source": "url",
         "url": "https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin.git"
       }
+    },
+    {
+      "name": "akii-seo-ai-search-optimizer",
+      "description": "Free MIT-licensed Claude Code plugin for technical SEO audits, structured data, internal links, content planning and public-signal AI visibility checks.",
+      "author": {
+        "name": "Akii Technologies"
+      },
+      "category": "marketing",
+      "homepage": "https://akii.com/portfolio#search-optimizer",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/akii-technologies-ltd/akii-seo-ai-search-optimizer.git"
+      }
     }
   ]
 }
