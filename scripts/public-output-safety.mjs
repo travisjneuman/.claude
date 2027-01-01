@@ -8,9 +8,90 @@ import { createHash } from "node:crypto";
 
 const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_PIN_BYTES = 4096;
-// Reviewed full artifact, not perpetual permission for a matching record shape.
-const REVIEWED_REGISTRY_SHA256 = "8f6cef0da8d631305848a2e66422f1c9f14f9b97af7c8b8f052127f8abaaf4fa";
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Clear documentation placeholder values allowed in generic key/value examples.
+const ENV_REF_RE = /^(?:\$\{[A-Z_][A-Z0-9_]*\}|\$[A-Z_][A-Z0-9_]*)$/;
+const ANGLE_PLACEHOLDER_RE = /^<(?:YOUR_[A-Z0-9_-]+|[A-Z][A-Z0-9_-]{1,63})>$/i;
+const YOUR_PLACEHOLDER_RE = /^YOUR_[A-Z0-9_-]{2,64}$/;
+const EXAMPLE_PLACEHOLDER_RE = /^example(?:[_.-][A-Za-z0-9_.-]{0,64})?$/i;
+const RFC5737_IP_RE = /^(?:192\.0\.2|198\.51\.100|203\.0\.113)\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/;
+
+export function isRfc5737Ip(value) {
+  return typeof value === "string" && RFC5737_IP_RE.test(value.trim());
+}
+
+export function isPlaceholderValue(value) {
+  if (typeof value !== "string") return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  return (
+    ENV_REF_RE.test(trimmed) ||
+    ANGLE_PLACEHOLDER_RE.test(trimmed) ||
+    YOUR_PLACEHOLDER_RE.test(trimmed) ||
+    EXAMPLE_PLACEHOLDER_RE.test(trimmed) ||
+    RFC5737_IP_RE.test(trimmed)
+  );
+}
+
+// ReDoS-safe, linear-time detectors for real credential formats and key prefixes.
+const REAL_SECRET_PATTERNS = [
+  { re: /\bsk-ant-[A-Za-z0-9_-]{20,}\b/g },
+  { re: /\bsk-proj-[A-Za-z0-9_-]{20,}\b/g },
+  { re: /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b/g },
+  { re: /\bgithub_pat_[A-Za-z0-9_]{20,}\b/g },
+  { re: /\bxai-[A-Za-z0-9_-]{20,}\b/g },
+  { re: /\bAIza[0-9A-Za-z_-]{35}\b/g },
+  { re: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g },
+  { re: /\bxox[baprs]-[0-9A-Za-z-]{10,}\b/g },
+  { re: /\bre_[A-Za-z0-9_]{20,}\b/g, verify: (m) => /[0-9]/.test(m.slice(3)) },
+  { re: /\bsntrys_[A-Za-z0-9_=+-]{20,}\b/g },
+  { re: /\bcfut_[A-Za-z0-9_-]{20,}\b/g },
+  { re: /\bnpm_[A-Za-z0-9]{20,}\b/g },
+  { re: /-----BEGIN (?:[A-Z0-9 ]{1,32} )?PRIVATE KEY-----/g },
+  { re: /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g },
+];
+
+// ReDoS-safe built-in detectors for personal paths, Tailscale endpoints, and RFC-1918 IPs.
+const BUILTIN_PRIVATE_LINE_PATTERNS = [
+  { re: /\/Users\/(?!username\b|user\b|your[-_]?name\b|example\b|<)[A-Za-z0-9._-]{2,64}(?:\/|\b)/g },
+  { re: /\/home\/(?!username\b|user\b|your[-_]?name\b|example\b|<)[A-Za-z0-9._-]{2,64}(?:\/|\b)/g },
+  { re: /[A-Za-z]:\\Users\\(?!username\b|user\b|your[-_]?name\b|example\b|<)[A-Za-z0-9._-]{2,64}(?:\\|\b)/g },
+  { re: /\b(?!example\.ts\.net\b)[a-z0-9-]{1,63}\.ts\.net\b/gi },
+  { re: /\b100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b/g },
+  {
+    re: /\b(?:10\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)|172\.(?:1[6-9]|2\d|3[01])|192\.168)\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b/g,
+    verify: (m) => !isRfc5737Ip(m),
+  },
+];
+
+export function scanRealSecrets(text) {
+  for (const { re, verify } of REAL_SECRET_PATTERNS) {
+    re.lastIndex = 0;
+    for (const match of text.matchAll(re)) {
+      if (!verify || verify(match[0])) {
+        throw new Error("Potential credential in final staged content; commit blocked.");
+      }
+    }
+  }
+}
+
+export function scanBuiltinPublicSafety(text) {
+  scanRealSecrets(text);
+  const lines = text.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    for (const { re, verify } of BUILTIN_PRIVATE_LINE_PATTERNS) {
+      re.lastIndex = 0;
+      for (const match of line.matchAll(re)) {
+        if (!verify || verify(match[0])) {
+          throw new Error(`Private pattern gate blocked public content at line ${i + 1}; refusing publication.`);
+        }
+      }
+    }
+  }
+}
+
 function privateBytes(file, maxBytes = MAX_BYTES) {
   let fd;
   try {
@@ -32,12 +113,60 @@ function privateBytes(file, maxBytes = MAX_BYTES) {
   } catch { throw new Error("Private safety input unavailable, oversized or invalid; refusing publication."); }
   finally { if (fd !== undefined) fs.closeSync(fd); }
 }
+
 function decodePrivate(bytes) {
   try { return new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
   catch { throw new Error("Private safety input unavailable, oversized or invalid; refusing publication."); }
 }
+
 function privateText(file) { return decodePrivate(privateBytes(file)); }
-function loadReviewedRegistryPin(parsedUrls, urlFiles) {
+
+function pathExistsOrSymlink(target) {
+  try { fs.lstatSync(target); return true; }
+  catch (error) {
+    if (error.code === "ENOENT") return false;
+    throw new Error("Private safety input unavailable, oversized or invalid; refusing publication.");
+  }
+}
+
+// Optional private domain/identity config in local/public-safety-config.json.
+// Never hardcoded in the public repository.
+function loadLocalSafetyConfig(root) {
+  const file = path.join(root, "local", "public-safety-config.json");
+  if (!pathExistsOrSymlink(file)) {
+    return { publicContacts: new Set(), allowedIdentities: new Set(), reviewedRegistry: null };
+  }
+  let parsed;
+  try { parsed = JSON.parse(decodePrivate(privateBytes(file, MAX_PIN_BYTES))); }
+  catch { throw new Error("Private safety config invalid; refusing publication."); }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("Private safety config invalid; refusing publication.");
+  }
+  const stringSet = (value, lower = false) => {
+    if (value === undefined) return new Set();
+    if (!Array.isArray(value) || !value.every((v) => typeof v === "string" && v.trim().length > 0)) {
+      throw new Error("Private safety config invalid; refusing publication.");
+    }
+    return new Set(value.map((v) => (lower ? v.trim().toLowerCase() : v.trim())));
+  };
+  const reviewedRegistry = parsed.reviewedRegistry ?? null;
+  if (reviewedRegistry !== null) {
+    if (typeof reviewedRegistry !== "object" || Array.isArray(reviewedRegistry) ||
+        typeof reviewedRegistry.basename !== "string" || !reviewedRegistry.basename.trim() ||
+        typeof reviewedRegistry.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(reviewedRegistry.sha256) ||
+        typeof reviewedRegistry.adapter !== "string" || !reviewedRegistry.adapter.trim()) {
+      throw new Error("Private safety config invalid; refusing publication.");
+    }
+  }
+  return {
+    publicContacts: stringSet(parsed.publicContacts, false),
+    allowedIdentities: stringSet(parsed.allowedIdentities, true),
+    reviewedRegistry,
+  };
+}
+
+function loadReviewedRegistryPin(parsedUrls, urlFiles, config) {
+  if (!config.reviewedRegistry) return null;
   const file = path.join(os.homedir(), ".config", "showcase", "reviewed-registry.json");
   try { fs.lstatSync(file); }
   catch (error) {
@@ -46,67 +175,92 @@ function loadReviewedRegistryPin(parsedUrls, urlFiles) {
   }
   try {
     const pin = JSON.parse(decodePrivate(privateBytes(file, MAX_PIN_BYTES)));
+    const expected = config.reviewedRegistry;
+    const expectedSlot = Number.isSafeInteger(expected.urlSlot) && expected.urlSlot >= 1 ? expected.urlSlot : 1;
     const keys = ["schemaVersion", "urlSlot", "basename", "sha256", "adapter"];
     if (!pin || typeof pin !== "object" || Array.isArray(pin) ||
         Object.keys(pin).length !== keys.length || !keys.every((key) => Object.hasOwn(pin, key)) ||
-        pin.schemaVersion !== 1 || pin.urlSlot !== 1 || pin.basename !== "franchises.json" ||
+        pin.schemaVersion !== 1 || pin.urlSlot !== expectedSlot || pin.basename !== expected.basename ||
         typeof pin.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(pin.sha256) ||
-        pin.sha256 !== REVIEWED_REGISTRY_SHA256 || pin.adapter !== "unidentified-manager-v1" ||
-        parsedUrls[0]?.pathname.split("/").at(-1) !== pin.basename ||
-        !urlFiles.has(1) || path.basename(urlFiles.get(1)) !== pin.basename) throw new Error();
-    return pin;
+        pin.sha256 !== expected.sha256 || pin.adapter !== expected.adapter ||
+        parsedUrls[expectedSlot - 1]?.pathname.split("/").at(-1) !== pin.basename ||
+        !urlFiles.has(expectedSlot) || path.basename(urlFiles.get(expectedSlot)) !== pin.basename) {
+      throw new Error();
+    }
+    return { ...pin, collectionKey: expected.collectionKey, omitField: expected.omitField, placeholderValue: expected.placeholderValue };
   } catch {
     throw new Error("Reviewed registry policy invalid or inconsistent; refusing publication pending renewed review.");
   }
 }
-function unidentifiedManagerRecord(record) {
-  const fields = ["id", "slug", "name", "displayName", "managerAliases", "teamAliases", "primaryColor", "secondaryColor"];
-  const meaningful = (value) => typeof value === "string" && value.trim().length > 0 && /[\p{L}\p{N}]/u.test(value);
-  return record && typeof record === "object" && !Array.isArray(record) &&
-    fields.every((key) => Object.hasOwn(record, key)) &&
-    meaningful(record.id) && meaningful(record.slug) && meaningful(record.displayName) &&
-    typeof record.name === "string" && record.name.toLowerCase() === "unknown" &&
-    Array.isArray(record.managerAliases) && record.managerAliases.length === 0 &&
-    Array.isArray(record.teamAliases) && record.teamAliases.length > 0 && record.teamAliases.every(meaningful) &&
-    typeof record.primaryColor === "string" && record.primaryColor.trim().length > 0 &&
-    typeof record.secondaryColor === "string" && record.secondaryColor.trim().length > 0;
+
+function matchesReviewedPlaceholderRecord(record, pin) {
+  if (!record || typeof record !== "object" || Array.isArray(record)) return false;
+  if (!pin.omitField || !pin.placeholderValue) return false;
+  const val = record[pin.omitField];
+  return typeof val === "string" && val.toLowerCase() === String(pin.placeholderValue).toLowerCase();
 }
-function grep(patterns, text) {
+
+function grep(patterns, text, publicContacts = new Set()) {
   const result = spawnSync("grep", ["-n", "-o", "-E", ...patterns.flatMap((p) => ["-e", p]), "--"], {
     input: text, encoding: "utf8", maxBuffer: 16 * 1024 * 1024, stdio: ["pipe", "pipe", "ignore"],
   });
   if (result.error || ![0, 1].includes(result.status)) throw new Error("Private pattern gate failed; refusing publication.");
-  // Owner explicitly confirms this existing public contact is not private.
-  // Inspect every match; neither the surrounding line nor other hits are exempt.
-  const publicContact = ["travis", "neuman.dev"].join("@");
   const matches = result.status === 0 ? result.stdout.replace(/\n$/, "").split("\n") : [];
   for (const record of matches) {
     const match = /^([0-9]+):([\s\S]*)$/.exec(record);
     const line = Number(match?.[1]);
     if (!match || !Number.isSafeInteger(line) || line < 1) throw new Error("Private pattern gate failed; refusing publication.");
-    if (match[2] !== publicContact) return { blocked: true, line };
+    if (!publicContacts.has(match[2])) return { blocked: true, line };
   }
   return { blocked: false, line: null };
 }
+
 export function loadPrivatePatterns(root, explicitFile) {
-  const files = new Set([path.join(root, "local", "public-safety-patterns.txt")]);
+  const localDir = path.join(root, "local");
+  const defaultPatternFile = path.join(localDir, "public-safety-patterns.txt");
+  const ownerStrict = process.env.TJN_OWNER_STRICT === "1";
+  const hasLocalDir = pathExistsOrSymlink(localDir);
+  const hasDefaultPatternFile = fs.existsSync(defaultPatternFile);
+
+  // External cloners without a local/ layer (and without TJN_OWNER_STRICT=1) run
+  // the built-in ReDoS-safe secret/path/Tailscale/RFC-1918 scanner cleanly instead
+  // of failing closed on a private pattern file they do not have.
+  if (!hasDefaultPatternFile && !hasLocalDir && !ownerStrict) {
+    if (explicitFile === undefined) {
+      return (text) => { scanBuiltinPublicSafety(text); };
+    }
+    const patterns = privateText(explicitFile).split(/\r?\n/)
+      .filter((line) => line.trim() && !line.trimStart().startsWith("#"));
+    if (!patterns.length) throw new Error("Private pattern policy is empty; refusing publication.");
+    for (const pattern of patterns) grep([pattern], "");
+    return (text) => {
+      scanBuiltinPublicSafety(text);
+      const finding = grep(patterns, text);
+      if (finding.blocked) throw new Error(`Private pattern gate blocked public content at line ${finding.line}; refusing publication.`);
+    };
+  }
+
+  // Whenever local/ exists or TJN_OWNER_STRICT=1, fail closed on the private policy.
+  const localConfig = loadLocalSafetyConfig(root);
+  const files = new Set([defaultPatternFile]);
   if (explicitFile !== undefined) files.add(explicitFile);
-  // This checkout's existing private policy is required, never silently skipped
-  // or replaced by an explicit input. Extra pattern files are additive only.
   const patterns = [...files].flatMap((file) => privateText(file).split(/\r?\n/))
     .filter((line) => line.trim() && !line.trimStart().startsWith("#"));
   if (!patterns.length) throw new Error("Private pattern policy is empty; refusing publication.");
   // Validate individually: grep can short-circuit after a hit and hide bad regexes.
-  for (const pattern of patterns) grep([pattern], "");
+  for (const pattern of patterns) grep([pattern], "", localConfig.publicContacts);
   return (text) => {
-    const finding = grep(patterns, text);
+    scanRealSecrets(text);
+    const finding = grep(patterns, text, localConfig.publicContacts);
     if (finding.blocked) throw new Error(`Private pattern gate blocked public content at line ${finding.line}; refusing publication.`);
   };
 }
+
 export function loadPublicOutputSafety(root, { urlFiles = new Map(), jsonFiles = [], patternFile } = {}) {
+  const localConfig = loadLocalSafetyConfig(root);
   const patternGate = loadPrivatePatterns(root, patternFile);
   const terms = new Set();
-  const allow = new Set(["travis", "neuman", "travis neuman", "travis j. neuman", "travisjneuman", ["travis", "neuman.dev"].join("@")]);
+  const allow = localConfig.allowedIdentities;
   const usable = (t) => t.length >= 3 && /[\p{L}\p{N}]/u.test(t) && !allow.has(t.toLowerCase());
   const defaultFile = path.join(os.homedir(), ".config", "showcase", "denylist.txt");
   const literalFiles = new Set();
@@ -138,7 +292,7 @@ export function loadPublicOutputSafety(root, { urlFiles = new Map(), jsonFiles =
   if (urls.some((_, i) => !urlFiles.has(i + 1))) {
     throw new Error("Unmapped configured privacy URL; supply a reviewed --denylist-url-file=position=/absolute/existing/file. Offline only.");
   }
-  const reviewedPin = loadReviewedRegistryPin(parsedUrls, urlFiles);
+  const reviewedPin = loadReviewedRegistryPin(parsedUrls, urlFiles, localConfig);
   const jsonTerms = (file, pin = null) => {
     // Hash the very bytes parsed below, before decoding/BOM handling or JSON re-encoding.
     const bytes = privateBytes(file);
@@ -148,11 +302,11 @@ export function loadPublicOutputSafety(root, { urlFiles = new Map(), jsonFiles =
     let value;
     try { value = JSON.parse(decodePrivate(bytes)); }
     catch { throw new Error("Privacy JSON unavailable or invalid; refusing publication."); }
-    const omittedNames = new Set();
-    if (pin && value && typeof value === "object" && !Array.isArray(value) &&
-        Object.hasOwn(value, "franchises") && Array.isArray(value.franchises)) {
-      for (const record of value.franchises) {
-        if (unidentifiedManagerRecord(record)) omittedNames.add(record);
+    const omittedRecords = new Set();
+    if (pin && pin.collectionKey && value && typeof value === "object" && !Array.isArray(value) &&
+        Object.hasOwn(value, pin.collectionKey) && Array.isArray(value[pin.collectionKey])) {
+      for (const record of value[pin.collectionKey]) {
+        if (matchesReviewedPlaceholderRecord(record, pin)) omittedRecords.add(record);
       }
     }
     const collected = new Set();
@@ -160,8 +314,7 @@ export function loadPublicOutputSafety(root, { urlFiles = new Map(), jsonFiles =
       if (typeof v === "string" && /name|alias/i.test(key)) collected.add(v.replace(/[^\p{L}\p{N}&.'\- ]/gu, "").trim());
       else if (Array.isArray(v)) v.forEach((x) => walk(x, key));
       else if (v && typeof v === "object") Object.entries(v).forEach(([k, x]) => {
-        // Only this direct reviewed record's own scalar; all other properties recurse.
-        if (k !== "name" || !omittedNames.has(v)) walk(x, k);
+        if (!pin?.omitField || k !== pin.omitField || !omittedRecords.has(v)) walk(x, k);
       });
     };
     try { walk(value); } catch { throw new Error("Privacy JSON traversal failed; refusing publication."); }
@@ -171,13 +324,10 @@ export function loadPublicOutputSafety(root, { urlFiles = new Map(), jsonFiles =
   };
   // Additive files do not satisfy or remove any configured URL position.
   for (const file of files) jsonTerms(file);
-  for (const [slot, file] of urlFiles) jsonTerms(file, slot === 1 ? reviewedPin : null);
+  for (const [slot, file] of urlFiles) jsonTerms(file, reviewedPin && slot === reviewedPin.urlSlot ? reviewedPin : null);
   if (!terms.size) throw new Error("No meaningful literal/name/alias denylist inputs; refusing publication.");
   const literals = [...terms].map((term) => new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRe(term)}($|[^\\p{L}\\p{N}])`, "iu"));
   return (text, { ownToolkitOutput = true } = {}) => {
-    // The toolkit's private-project patterns belong to this repository. Owner
-    // profile/portfolio text has intentionally public identity and product names;
-    // every complete cross-repo output still receives the shared identity gate.
     if (ownToolkitOutput) patternGate(text);
     for (const re of literals) {
       const match = re.exec(text);

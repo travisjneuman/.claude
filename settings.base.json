@@ -1,13 +1,10 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
-  "cleanupPeriodDays": 36500,
   "env": {
     "MAX_MCP_OUTPUT_TOKENS": "15000",
-    "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "12",
-    "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1",
+    "DISABLE_TELEMETRY": "1",
     "DISABLE_ERROR_REPORTING": "1",
-    "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1",
-    "COMPUTER_USE_CODEX_LAUNCHER_PATH": "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
+    "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1"
   },
   "attribution": {
     "commit": "",
@@ -40,13 +37,9 @@
   },
   "enableAllProjectMcpServers": false,
   "disableClaudeAiConnectors": true,
+  "disableBundledSkills": true,
   "skillOverrides": {
     "accessibility-a11y": "name-only",
-    "accessibility-and-inclusive-visualization": "name-only",
-    "accessibility-dynamic-type-specialist": "name-only",
-    "accessibility-sufficient-contrast-specialist": "name-only",
-    "accessibility-voiceover-specialist": "name-only",
-    "adopt-c-bounds-safety": "name-only",
     "agent-accessibility-expert": "name-only",
     "agent-android-developer": "name-only",
     "agent-api-designer": "name-only",
@@ -69,7 +62,6 @@
     "agent-django-fastapi-expert": "name-only",
     "agent-documentation-writer": "name-only",
     "agent-e2e-test-specialist": "name-only",
-    "agent-email-inbox": "name-only",
     "agent-email-specialist": "name-only",
     "agent-embedded-developer": "name-only",
     "agent-event-driven-architect": "name-only",
@@ -112,8 +104,6 @@
     "ai-policy-generator": "name-only",
     "android-development": "name-only",
     "api-design": "name-only",
-    "app-intents-specialist": "name-only",
-    "app-intents-whats-new-27": "name-only",
     "application-security": "name-only",
     "ar-vr-xr": "name-only",
     "audio-production": "name-only",
@@ -122,9 +112,7 @@
     "battle-card-builder": "name-only",
     "blockchain-web3": "name-only",
     "brand-identity": "name-only",
-    "building-document-based-swiftui-applications": "name-only",
     "business-strategy": "name-only",
-    "canvas2d-data-visualization": "name-only",
     "career-path-planner": "name-only",
     "case-interview-practice": "name-only",
     "codebase-documenter": "name-only",
@@ -134,11 +122,8 @@
     "course-material-creator": "name-only",
     "customer-persona-builder": "name-only",
     "customer-success": "name-only",
-    "d3-data-visualization": "name-only",
-    "dashboards-and-real-time-visualization": "name-only",
     "data-engineering": "name-only",
     "data-science": "name-only",
-    "data-visualization": "name-only",
     "database-expert": "name-only",
     "debate-practice-coach": "name-only",
     "debug-systematic": "name-only",
@@ -146,7 +131,6 @@
     "devops-cloud": "name-only",
     "edge-computing": "name-only",
     "electron-desktop": "name-only",
-    "email-best-practices": "name-only",
     "email-systems": "name-only",
     "embedded-iot": "name-only",
     "event-driven-architecture": "name-only",
@@ -154,12 +138,9 @@
     "finance": "name-only",
     "financial-scenario-planner": "name-only",
     "flutter-development": "name-only",
-    "frontend-app-builder": "name-only",
     "frontend-enhancer": "name-only",
-    "frontend-testing-debugging": "name-only",
     "fundraising-analyzer": "name-only",
     "game-development": "name-only",
-    "gantt-chart-visualization": "name-only",
     "generic-code-reviewer": "name-only",
     "generic-design-system": "name-only",
     "generic-feature-developer": "name-only",
@@ -176,29 +157,19 @@
     "generic-static-feature-developer": "name-only",
     "generic-static-ux-designer": "name-only",
     "generic-ux-designer": "name-only",
-    "geospatial-and-cartographic-visualization": "name-only",
-    "grammar-of-graphics-and-declarative-visualization": "name-only",
     "grant-proposal-builder": "name-only",
     "graphic-design": "name-only",
     "graphql-expert": "name-only",
     "growth-engineering": "name-only",
-    "gsap": "name-only",
     "health-check": "name-only",
     "health-wellness": "name-only",
     "hr-talent": "name-only",
-    "hyperframes": "name-only",
-    "hyperframes-cli": "name-only",
-    "hyperframes-registry": "name-only",
     "i18n-localization": "name-only",
     "image-studio": "name-only",
     "impact-report-writer": "name-only",
     "innovation": "name-only",
     "investment-memo-generator": "name-only",
-    "ios-app-intents": "name-only",
-    "ios-debugger-agent": "name-only",
     "ios-development": "name-only",
-    "ios-ettrace-performance": "name-only",
-    "ios-memgraph-leaks": "name-only",
     "kotlin-multiplatform": "name-only",
     "leadership": "name-only",
     "learning-gap-analyzer": "name-only",
@@ -206,25 +177,13 @@
     "literature-review-planner": "name-only",
     "llm-app-development": "name-only",
     "low-code-platforms": "name-only",
-    "macos-appkit-interop": "name-only",
-    "macos-build-run-debug": "name-only",
-    "macos-liquid-glass": "name-only",
     "macos-native": "name-only",
-    "macos-packaging-notarization": "name-only",
-    "macos-signing-entitlements": "name-only",
-    "macos-swiftui-patterns": "name-only",
-    "macos-telemetry": "name-only",
-    "macos-test-triage": "name-only",
-    "macos-view-refactor": "name-only",
-    "macos-window-management": "name-only",
     "marketing": "name-only",
     "microservices-architecture": "name-only",
     "mobile-cicd": "name-only",
-    "modernize-tests": "name-only",
     "monetization-strategy": "name-only",
     "monitoring-observability": "name-only",
     "newsletter-creator": "name-only",
-    "node-link-and-diagram-layout": "name-only",
     "onboarding-guide-creator": "name-only",
     "operations": "name-only",
     "options-comparator": "name-only",
@@ -237,76 +196,38 @@
     "product-management": "name-only",
     "pwa-development": "name-only",
     "rd-management": "name-only",
-    "react-and-nextjs-data-visualization": "name-only",
-    "react-best-practices": "name-only",
-    "react-email": "name-only",
     "react-native": "name-only",
     "real-estate-analyzer": "name-only",
     "recipe-card-creator": "name-only",
-    "remotion-best-practices": "name-only",
-    "remotion-captions": "name-only",
-    "remotion-create": "name-only",
-    "remotion-docs": "name-only",
-    "remotion-interactivity": "name-only",
-    "remotion-maps": "name-only",
-    "remotion-markup": "name-only",
-    "remotion-multimedia": "name-only",
-    "remotion-render": "name-only",
-    "remotion-saas": "name-only",
-    "remotion-studio": "name-only",
-    "remotion-upgrade": "name-only",
-    "reports-pdfs-and-slide-automation": "name-only",
     "research-presenter": "name-only",
-    "resend-cli": "name-only",
     "review-code": "name-only",
     "risk-management": "name-only",
     "sales": "name-only",
-    "scrollytelling-and-parallax-data-visualization": "name-only",
     "security": "name-only",
     "security-scan": "name-only",
-    "sentry": "name-only",
     "seo-analytics-auditor": "name-only",
     "serverless-development": "name-only",
-    "shadcn-best-practices": "name-only",
     "skill-finder": "name-only",
     "start-task": "name-only",
     "startup-launch": "name-only",
-    "statistical-and-uncertainty-visualization": "name-only",
     "statistics-verifier": "name-only",
     "status-report-generator": "name-only",
-    "stripe-best-practices": "name-only",
-    "supabase-best-practices": "name-only",
     "supply-chain-optimizer": "name-only",
     "sustainability-esg": "name-only",
     "svelte-development": "name-only",
-    "swiftpm-macos": "name-only",
-    "swiftui-liquid-glass": "name-only",
-    "swiftui-performance-audit": "name-only",
-    "swiftui-specialist": "name-only",
-    "swiftui-ui-patterns": "name-only",
-    "swiftui-view-refactor": "name-only",
-    "swiftui-whats-new-27": "name-only",
     "tauri-desktop": "name-only",
     "tdd-workflow": "name-only",
     "tech-debt-analyzer": "name-only",
     "test-specialist": "name-only",
-    "testing-data-visualizations": "name-only",
-    "threejs-data-visualization": "name-only",
     "travel-planner": "name-only",
-    "typescript-data-visualization-engineering": "name-only",
     "ui-animation": "name-only",
     "ui-research": "name-only",
-    "uikit-app-modernization": "name-only",
-    "uml-and-software-architecture-visualization": "name-only",
     "update-docs": "name-only",
     "video-production": "name-only",
-    "visualization-strategy-and-critique": "name-only",
     "volunteer-coordinator": "name-only",
     "vue-development": "name-only",
-    "website-to-hyperframes": "name-only",
     "websockets-realtime": "name-only"
   },
-  "disableBundledSkills": true,
   "hooks": {
     "SessionStart": [
       {
@@ -317,7 +238,7 @@
             "command": "node",
             "args": [
               "-e",
-              "process.env.HOOK_NAME='session-start-pull.sh';require(require('path').join(require('os').homedir(),'.claude','hooks','run-hook'))"
+              "process.env.HOOK_NAME='session-start-pull.sh';require(require('path').join(process.env.CLAUDE_CONFIG_DIR||require('path').join(require('os').homedir(),'.claude'),'hooks','run-hook'))"
             ],
             "async": true
           },
@@ -326,16 +247,7 @@
             "command": "node",
             "args": [
               "-e",
-              "process.env.HOOK_NAME='session-start-repo-health.sh';require(require('path').join(require('os').homedir(),'.claude','hooks','run-hook'))"
-            ],
-            "statusMessage": "Checking repo health"
-          },
-          {
-            "type": "command",
-            "command": "node",
-            "args": [
-              "-e",
-              "process.env.HOOK_NAME='local-session-start.sh';require(require('path').join(require('os').homedir(),'.claude','hooks','run-hook'))"
+              "process.env.HOOK_NAME='local-session-start.sh';require(require('path').join(process.env.CLAUDE_CONFIG_DIR||require('path').join(require('os').homedir(),'.claude'),'hooks','run-hook'))"
             ]
           }
         ]
@@ -350,7 +262,7 @@
             "command": "node",
             "args": [
               "-e",
-              "process.env.HOOK_NAME='guard.js';require(require('path').join(require('os').homedir(),'.claude','hooks','run-hook'))"
+              "process.env.HOOK_NAME='guard.js';require(require('path').join(process.env.CLAUDE_CONFIG_DIR||require('path').join(require('os').homedir(),'.claude'),'hooks','run-hook'))"
             ],
             "timeout": 15
           }
@@ -366,23 +278,9 @@
             "command": "node",
             "args": [
               "-e",
-              "process.env.HOOK_NAME='secret-scan.js';require(require('path').join(require('os').homedir(),'.claude','hooks','run-hook'))"
+              "process.env.HOOK_NAME='secret-scan.js';require(require('path').join(process.env.CLAUDE_CONFIG_DIR||require('path').join(require('os').homedir(),'.claude'),'hooks','run-hook'))"
             ],
             "timeout": 10
-          }
-        ]
-      }
-    ],
-    "SessionEnd": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node",
-            "args": [
-              "-e",
-              "process.env.HOOK_NAME='session-end-repo-health.sh';require(require('path').join(require('os').homedir(),'.claude','hooks','run-hook'))"
-            ]
           }
         ]
       }
@@ -395,7 +293,7 @@
             "command": "node",
             "args": [
               "-e",
-              "process.env.HOOK_NAME='daily-maintenance.js';require(require('path').join(require('os').homedir(),'.claude','hooks','run-hook'))"
+              "process.env.HOOK_NAME='daily-maintenance.js';require(require('path').join(process.env.CLAUDE_CONFIG_DIR||require('path').join(require('os').homedir(),'.claude'),'hooks','run-hook'))"
             ],
             "timeout": 10,
             "async": true
@@ -404,98 +302,16 @@
       }
     ]
   },
+  "statusLine": {
+    "type": "command",
+    "command": "node -e \"process.env.HOOK_NAME='statusline.js';require(require('path').join(process.env.CLAUDE_CONFIG_DIR||require('path').join(require('os').homedir(),'.claude'),'hooks','run-hook'))\"",
+    "padding": 0
+  },
   "disableRemoteControl": true,
   "disableWorkflows": true,
   "enableArtifact": false,
   "bashOutputMaxChars": 15000,
-  "statusLine": {
-    "type": "command",
-    "command": "node -e \"process.env.HOOK_NAME='statusline.js';require(require('path').join(require('os').homedir(),'.claude','hooks','run-hook'))\"",
-    "padding": 0
-  },
-  "enabledPlugins": {
-    "commit-commands@claude-plugins-official": false,
-    "frontend-design@claude-plugins-official": true,
-    "claude-security@claude-plugins-official": false,
-    "cloudflare@claude-plugins-official": true,
-    "typescript-lsp@claude-plugins-official": true,
-    "pyright-lsp@claude-plugins-official": true,
-    "swift-lsp@claude-plugins-official": true,
-    "brag@brag": true,
-    "context7@claude-plugins-official": false,
-    "claude-codex-computer-use@songkeys": true,
-    "unreal-engine-skills-for-claude-code@travisjneuman-upstream": true
-  },
-  "extraKnownMarketplaces": {
-    "claude-plugins-official": {
-      "source": {
-        "source": "github",
-        "repo": "anthropics/claude-plugins-official"
-      }
-    },
-    "brag": {
-      "source": {
-        "source": "github",
-        "repo": "latent-spaces/brag"
-      }
-    },
-    "songkeys": {
-      "source": {
-        "source": "github",
-        "repo": "songkeys/claude-codex-computer-use"
-      }
-    },
-    "travisjneuman-upstream": {
-      "source": {
-        "source": "url",
-        "url": "https://raw.githubusercontent.com/travisjneuman/.claude/master/marketplace/marketplace.json"
-      },
-      "autoUpdate": true
-    }
-  },
-  "outputStyle": "default",
   "spinnerTipsEnabled": false,
-  "modelSettings": {
-    "claude-opus-5-6": {
-      "effortLevel": "high",
-      "autoCompactWindow": "auto"
-    },
-    "claude-sonnet-5-6": {
-      "autoCompactWindow": "auto"
-    },
-    "claude-opus-5-5": {
-      "effortLevel": "high",
-      "autoCompactWindow": "auto"
-    },
-    "claude-fable-5-2": {
-      "autoCompactWindow": "auto"
-    },
-    "claude-sonnet-5-5": {
-      "autoCompactWindow": "auto"
-    },
-    "claude-haiku-5-5": {
-      "autoCompactWindow": "auto"
-    },
-    "claude-fable-5-1": {
-      "autoCompactWindow": "auto"
-    },
-    "claude-sonnet-5": {
-      "autoCompactWindow": "auto"
-    },
-    "claude-opus-5": {
-      "autoCompactWindow": "auto"
-    },
-    "claude-fable-5": {
-      "autoCompactWindow": "auto"
-    },
-    "claude-opus-4-8": {
-      "autoCompactWindow": "auto"
-    },
-    "claude-opus-4-7": {
-      "autoCompactWindow": "auto"
-    }
-  },
-  "autoCompactWindow": 240000,
   "promptSuggestionEnabled": false,
   "pluginConfigs": {
     "agents-md@builtin": {
@@ -504,32 +320,8 @@
       }
     }
   },
-  "autoUpdatesChannel": "latest",
-  "tui": "fullscreen",
   "autoMemoryEnabled": false,
   "skipDangerousModePermissionPrompt": true,
-  "claudeMdExcludes": [
-    "**/*.notes/*/**/AGENTS.md",
-    "**/*.notes/*/**/CLAUDE.md",
-    "**/Backups/**/AGENTS.md",
-    "**/Backups/**/CLAUDE.md",
-    "**/backups/**/AGENTS.md",
-    "**/backups/**/CLAUDE.md",
-    "**/Archive/**/AGENTS.md",
-    "**/Archive/**/CLAUDE.md",
-    "**/archive/**/AGENTS.md",
-    "**/archive/**/CLAUDE.md",
-    "**/exact-originals/**/AGENTS.md",
-    "**/Exact Originals/**/AGENTS.md"
-  ],
-  "theme": "dark",
-  "verbose": true,
-  "switchModelsOnFlag": false,
   "fileCheckpointingEnabled": false,
-  "teammateMode": "auto",
-  "remoteControlAtStartup": false,
-  "model": "opus",
-  "sandbox": {
-    "enabled": false
-  }
+  "remoteControlAtStartup": false
 }

@@ -6,7 +6,8 @@
 # machine-specific. Only the toolkit itself is tracked:
 #
 #   CLAUDE.md, README.md, CHANGELOG.md, CONTRIBUTING.md, LICENSE, INDEX.md
-#   settings.json (toolkit defaults: permissions, hooks, plugins, budgets)
+#   settings.base.json (toolkit defaults: permissions, hooks, skill tiers;
+#   local/settings.overlay.json merges into the gitignored /settings.json)
 #   agents/ commands/ skills/ rules/ hooks/ templates/ docs/ scripts/ bin/
 #   index/ website/ vscode/ archive/ local.example/ .github/ marketplace/
 #   plugin.json package.json counts.json .gitmodules (marketplace manifest)
@@ -26,6 +27,7 @@
 .env.local
 .env
 .env.*.local
+/settings.json
 settings.local.json
 CLAUDE.local.md
 # Subagent memory (`memory: user` agents write here). Personal and often
@@ -173,8 +175,7 @@ env/
 
 # ----- DATABASES, ARCHIVES, TEMP -----
 *.db
-*.sqlite
-*.sqlite3
+*.sqlite*
 *.zip
 *.tar.gz
 *.rar
@@ -211,3 +212,9 @@ plugins/up-to-date-pins.json
 chrome/
 # Buddy plugin runtime state (holds an account id)
 cc-plugin-buddy/
+
+# Local host, staging, SSH, and spare directories (never public)
+ssh/
+seed-admin/
+dev-mods/
+spares/

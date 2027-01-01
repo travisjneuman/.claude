@@ -384,7 +384,7 @@ The toolkit maintains context between sessions automatically:
 
 ### Explicit count publication
 
-Public toolkit resources and committed manifest marketplace skill bodies are distinct populations. Local and hosted website builds consume the same generated snapshots. Pulling sources or committing does not regenerate them; authorize one explicit source refresh, inspect its output/diff, and then publish. Pins and recorded dates label selected source snapshots, not latest-upstream guarantees. See **[Count pipeline](./docs/COUNT-PIPELINE.md)** for commands, definitions, profile/portfolio destinations and the separate DESK-only media contract.
+Public toolkit resources and committed manifest marketplace skill bodies are distinct populations. Local and hosted website builds consume the same generated snapshots. Pulling sources or committing does not regenerate them; authorize one explicit source refresh, inspect its output/diff, and then publish. Pins and recorded dates label selected source snapshots, not latest-upstream guarantees. See **[Count pipeline](./docs/COUNT-PIPELINE.md)** for commands, definitions, profile/portfolio destinations and the separate external media contract.
 
 ### Common Customizations
 

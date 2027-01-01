@@ -3,7 +3,7 @@
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { TextDecoder } from "node:util";
-import { loadPrivatePatterns } from "../public-output-safety.mjs";
+import { isPlaceholderValue, loadPrivatePatterns, scanRealSecrets } from "../public-output-safety.mjs";
 
 function git(args, root) {
   const result = spawnSync("git", [...(root ? ["-C", root] : []), ...args], {
@@ -27,20 +27,34 @@ try {
   }
   const ignored = new Set(git(["ls-files", "--cached", "--ignored", "--exclude-standard", "-z"], root)
     .toString("utf8").split("\0").filter(Boolean));
-  const privateRoots = new Set(["local", "agent-memory", "projects", "sessions", "session-env", "session-summaries",
-    "shell-snapshots", "file-history", "todos", "tasks", "teams", "plans", "debug", "ide", "cache", "paste-cache",
-    "image-cache", "downloads", "statsig", "telemetry", "usage-data", "logs", "backups", ".backups", ".archive", "security"]);
-  const privateNames = new Set([".credentials.json", ".credentials.lock", "credentials.json", "history.jsonl", ".mcp.json",
-    ".env", ".env.local", "settings.local.json", "CLAUDE.local.md", ".claude.json", "last-session.md"]);
+  const privateRoots = new Set([
+    "local", "agent-memory", "projects", "sessions", "session-env", "session-summaries",
+    "shell-snapshots", "file-history", "todos", "tasks", "teams", "plans", "debug", "ide",
+    "cache", "paste-cache", "image-cache", "downloads", "statsig", "telemetry", "usage-data",
+    "logs", "backups", ".backups", ".archive", "security",
+    "ssh", "seed-admin", "dev-mods", "spares", "state", "rm-guard", "cc-plugin-buddy", "chrome", "themes",
+  ]);
+  const privateNames = new Set([
+    ".credentials.json", ".credentials.lock", "credentials.json", "history.jsonl", ".mcp.json",
+    ".env", ".env.local", ".env.production", "settings.local.json", "CLAUDE.local.md",
+    ".claude.json", "last-session.md", ".netrc", "auth.json", "id_rsa", "id_ed25519", "id_ecdsa",
+  ]);
+  const privateNamePatterns = [
+    /^\.dev\.vars(?:\..*)?$/i,
+    /^\.oauth_refresh\.lock/i,
+    /^\.env\..*\.local$/i,
+    /^\.claude-counts-stage-/i,
+    /^service-account.*\.json$/i,
+  ];
+  const blockedExtensions = /\.(?:pem|key|p8|p12|pfx|jks|db|sqlite[^/]*)$/i;
   const patternGate = loadPrivatePatterns(root);
-  // Optional closing key quote covers JSON properties as well as bare assignments.
-  // Keep scanning comments and every textual format; exemptions apply only to
-  // a complete quoted value, never its surrounding line or file.
-  const secret = /(api[_-]?key|secret|password|token|credential|private[_-]?key)["']?\s*[:=]\s*(["'])([^"']+)/gi;
+  // Symmetric bounded quote matcher: closing quote matches opening quote,
+  // capped on a single line (1..512 chars) for linear-time ReDoS safety.
+  const secretAssignment = /\b(api[_-]?key|secret|password|token|credential|private[_-]?key)["']?\s*[:=]\s*(?:"([^"\r\n]{1,512})"|'([^'\r\n]{1,512})')/gi;
   // Source-reviewed instructional examples only: exact public path + literal.
   // Published status alone is not evidence that a credential is safe. These
   // synthetic/truncated examples never exempt settings, scripts or new paths;
-  // the private-pattern gate still scans their complete final staged bodies.
+  // the private-pattern and real-key-prefix gates still scan the full body.
   const publicPlaceholdersByPath = new Map([
     ["templates/api-project.md", new Set(["generate-with-openssl-rand-base64-64"])],
     ["templates/release-checklist-template.md", new Set(["[test-password]"])],
@@ -58,14 +72,15 @@ try {
       "password123", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...", "YOUR_API_TOKEN",
     ])],
   ]);
-  const envReference = /^(?:\$\{[A-Z_][A-Z0-9_]*\}|\$[A-Z_][A-Z0-9_]*)$/;
   for (const [stageIndex, file] of staged.entries()) {
     stageOrdinal = stageIndex + 1;
     const parts = file.split("/");
+    const base = path.posix.basename(file);
     if (file.startsWith("plugins/marketplaces/")) throw new Error("Marketplace clone content is staged; commit blocked.");
-    if (ignored.has(file) || privateRoots.has(parts[0]) || file.startsWith("rules/local/") || file.startsWith("skills/synced/") ||
-        parts.some((part) => privateNames.has(part) || part.startsWith(".oauth_refresh.lock") || /^\.env\..*\.local$/.test(part)) ||
-        parts.some((part) => part.startsWith(".claude-counts-stage-"))) {
+    if (ignored.has(file) || file === "settings.json" || privateRoots.has(parts[0]) ||
+        file.startsWith("rules/local/") || file.startsWith("skills/synced/") ||
+        blockedExtensions.test(base) ||
+        parts.some((part) => privateNames.has(part) || privateNamePatterns.some((re) => re.test(part)))) {
       throw new Error("Private, ignored or temporary content is staged; commit blocked.");
     }
     const entry = index.get(file);
@@ -73,7 +88,7 @@ try {
     const body = git(["cat-file", "blob", entry.blob], root);
     // Known encoded image/archive data cannot be privacy-scanned as text. All
     // textual definitions (including .mjs/.ts/settings/.gitignore) scan in full.
-    const binary = /\.(png|jpe?g|gif|webp|ico|woff2?|ttf|otf|pdf|zip|gz|7z|mp[34]|wav|mov)$/i.test(path.basename(file));
+    const binary = /\.(png|jpe?g|gif|webp|ico|woff2?|ttf|otf|pdf|zip|gz|7z|mp[34]|wav|mov)$/i.test(base);
     let text;
     try { text = new TextDecoder("utf-8", { fatal: true }).decode(body); }
     catch {
@@ -93,11 +108,11 @@ try {
         throw new Error("Symlink to a path outside the repository is staged; commit blocked.");
       }
     }
+    scanRealSecrets(text);
     patternGate(text);
-    for (const match of text.matchAll(secret)) {
-      const value = match[3];
-      const closed = text[match.index + match[0].length] === match[2];
-      if (closed && (envReference.test(value) || publicPlaceholdersByPath.get(file)?.has(value))) continue;
+    for (const match of text.matchAll(secretAssignment)) {
+      const value = match[2] ?? match[3];
+      if (isPlaceholderValue(value) || publicPlaceholdersByPath.get(file)?.has(value)) continue;
       throw new Error("Potential credential in final staged content; commit blocked.");
     }
   }

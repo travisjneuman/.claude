@@ -6,9 +6,9 @@
 //   "command": "node",
 //   "args": ["-e", "process.env.HOOK_NAME='guard.js';require(require('path').join(require('os').homedir(),'.claude','hooks','run-hook'))"]
 //
-// Resolution order for HOOK_NAME:
-//   1. ~/.claude/hooks/<name>          (public toolkit hook)
-//   2. ~/.claude/local/hooks/<name>    (private per-user hook, gitignored)
+// Resolution order for HOOK_NAME (honors CLAUDE_CONFIG_DIR, defaulting to ~/.claude):
+//   1. <configDir>/hooks/<name>          (public toolkit hook)
+//   2. <configDir>/local/hooks/<name>    (private per-user hook, gitignored)
 // A missing hook exits 0 silently, so public users without a local/ layer
 // are unaffected by entries that only exist to dispatch private hooks.
 //
@@ -20,7 +20,7 @@
 // payload on stdin and its JSON/exit code flows straight back to Claude Code.
 
 const { spawnSync } = require("child_process");
-const { join } = require("path");
+const { join, resolve } = require("path");
 const { homedir, platform } = require("os");
 const { existsSync } = require("fs");
 
@@ -28,9 +28,12 @@ const hookName = process.env.HOOK_NAME || process.argv[2];
 if (!hookName) process.exit(0);
 
 const home = homedir();
+const configDir = process.env.CLAUDE_CONFIG_DIR
+  ? resolve(process.env.CLAUDE_CONFIG_DIR)
+  : join(home, ".claude");
 const candidates = [
-  join(home, ".claude", "hooks", hookName),
-  join(home, ".claude", "local", "hooks", hookName),
+  join(configDir, "hooks", hookName),
+  join(configDir, "local", "hooks", hookName),
 ];
 const hookPath = candidates.find((p) => existsSync(p));
 if (!hookPath) process.exit(0);
@@ -65,7 +68,7 @@ if (/\.(c?js)$/.test(hookPath)) {
 const [cmd, args] = interpreter(hookPath);
 const result = spawnSync(cmd, args, {
   stdio: "inherit",
-  env: { ...process.env, HOME: home },
+  env: { ...process.env, HOME: home, CLAUDE_CONFIG_DIR: configDir },
   timeout: Number(process.env.HOOK_TIMEOUT_MS || 30000),
 });
 

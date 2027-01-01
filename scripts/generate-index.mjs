@@ -5,7 +5,7 @@
 //                                  commands, rules, reference docs, marketplaces)
 //   index/graph.json               Nodes + edges (skill <-> agent <-> rule <-> doc)
 //   skills/MASTER_INDEX.md         Skills-only table (kept for older references)
-//   settings.json skillOverrides   Non-core skills/commands -> "name-only"
+//   settings.base.json skillOverrides Non-core public skills/commands -> "name-only"
 //   index/marketplace-catalog.json Searchable list of marketplace skills
 //                                  (only when clones exist; gitignored)
 //
@@ -19,7 +19,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
-import os from "node:os";
 import { collectCore, readManifest } from "./count-inventory.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -93,18 +92,6 @@ const tiers = JSON.parse(read(path.join(root, "index/tiers.json")) || "{}");
 const coreSkills = new Set(tiers.core_skills || []);
 const coreCommands = new Set(tiers.core_commands || []);
 const nodes = [];
-// Skills linked in from outside the repo (vendored per host) stay out of the public index but
-// get name-only overrides in settings.json. Only links into the user's own trees count: a link
-// that is dangling or resolves outside the home directory (OS-provided, host-specific) is skipped,
-// so regenerating on one host never writes that host's skills into the shared settings.json.
-const linkedSkills = [];
-const home = fs.realpathSync(os.homedir());
-const resolvesUnderHome = (p) => { try { return fs.realpathSync(p).startsWith(home + path.sep); } catch { return false; } };
-
-for (const dir of fs.readdirSync(path.join(root, "skills")).sort()) {
-  const p = path.join(root, "skills", dir);
-  if (fs.lstatSync(p).isSymbolicLink() && resolvesUnderHome(p)) linkedSkills.push(dir);
-}
 for (const relative of publicInventory.skills) {
   const file = path.join(root, relative);
   const dir = relative.slice("skills/".length).replace(/\/SKILL\.md$/, "");
@@ -249,15 +236,14 @@ const graph = JSON.stringify({
   edges,
 }, null, 1) + "\n";
 
-// ---------- settings.json skillOverrides ----------
-const settingsPath = path.join(root, "settings.json");
+// ---------- settings.base.json skillOverrides ----------
+const settingsPath = path.join(root, "settings.base.json");
 const settings = JSON.parse(read(settingsPath));
 const prev = settings.skillOverrides || {};
 const overrides = {};
 for (const [k, v] of Object.entries(prev)) if (v === "off" || v === "user-invocable-only") overrides[k] = v; // keep explicit user choices
 // Skills the toolkit doesn't ship (claude.ai-synced, bundled) listed in tiers.json.
 for (const k of tiers.external_name_only || []) if (!overrides[k]) overrides[k] = "name-only";
-for (const k of linkedSkills) if (!overrides[k] && !coreSkills.has(k)) overrides[k] = "name-only";
 for (const n of nodes.filter((n) => (n.type === "skill" || n.type === "command") && n.tier === "name-only" && !n.manual)) {
   if (!overrides[n.name]) overrides[n.name] = "name-only";
 }
@@ -318,13 +304,9 @@ const outputs = [
 const stale = outputs.filter(([p, c]) => read(p) !== c).map(([p]) => rel(p));
 if (write) {
   for (const [p, c] of outputs) { fs.mkdirSync(path.dirname(p), { recursive: true }); if (read(p) !== c) fs.writeFileSync(p, c); }
-  // Local-only marketplace catalog. Playwright and Puppeteer are prohibited, so the catalog that
-  // INDEX.md routes to drops skills whose name, path, or description mentions either, and every
-  // skill from marketplaces whose tooling is built on them.
-  const EXCLUDED = /playwright|puppeteer/i;
-  const EXCLUDED_MARKETPLACES = new Set(["sawyerhood-dev-browser", "millionco-expect"]);
+  // Local-only marketplace catalog (gitignored; generated when clones exist).
   const cat = [];
-  for (const m of marketplaces.filter((m) => m.cloned && !EXCLUDED_MARKETPLACES.has(m.name))) {
+  for (const m of marketplaces.filter((m) => m.cloned)) {
     const stack = [path.join(root, m.path)];
     while (stack.length) {
       const d = stack.pop();
@@ -338,7 +320,6 @@ if (write) {
           const fm = frontmatter(read(full));
           const name = fm.name || path.basename(d);
           const description = fm.description || "";
-          if (EXCLUDED.test(name) || EXCLUDED.test(rel(full)) || EXCLUDED.test(description)) continue;
           cat.push({ marketplace: m.name, name, description: clip(description, 200), path: rel(full) });
         }
       }
