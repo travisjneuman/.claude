@@ -222,3 +222,5 @@ ssh/
 seed-admin/
 dev-mods/
 spares/
+hooks/herdr-agent-state.sh
+skills/omarchy-*
