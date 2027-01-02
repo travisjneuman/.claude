@@ -74,7 +74,7 @@ echo ""
 
 # ---- git hooks for the toolkit repo itself ----
 bash "$CLAUDE_DIR/scripts/setup-hooks.sh" >/dev/null && echo -e "  ${GREEN}✓${NC} git hooks installed"
-# No-op today; builds settings.json from its layers once the toolkit ships them.
+# Build gitignored settings.json from settings.base.json (+ optional local/settings.overlay.json).
 node "$CLAUDE_DIR/scripts/build-settings.mjs" --quiet || true
 
 # ---- verify ----

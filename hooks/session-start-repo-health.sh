@@ -27,10 +27,10 @@
 
 set -u
 
-SCRIPT_DIR="$HOME/.claude"
-# Settings: host file (~/.claude/.env.local) wins over the shared private layer
-# (~/.claude/local/shared.env). Both are gitignored.
-env_get() { grep -h "^$1=" "$HOME/.claude/.env.local" "$HOME/.claude/local/shared.env" 2>/dev/null | head -1 | cut -d'=' -f2- | sed -e 's/^["'"'"']//' -e 's/["'"'"']$//'; }
+SCRIPT_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+# Settings: host file ($SCRIPT_DIR/.env.local) wins over the shared private layer
+# ($SCRIPT_DIR/local/shared.env). Both are gitignored.
+env_get() { grep -h "^$1=" "$SCRIPT_DIR/.env.local" "$SCRIPT_DIR/local/shared.env" 2>/dev/null | head -1 | cut -d'=' -f2- | sed -e 's/^["'"'"']//' -e 's/["'"'"']$//'; }
 
 CUSTOM_PROJECT_DIRS=()
 RAW_DIRS=$(env_get CUSTOM_PROJECT_DIRS)

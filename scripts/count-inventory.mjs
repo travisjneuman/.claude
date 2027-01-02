@@ -99,7 +99,7 @@ export function collectCore(root) {
     !f.split("/").slice(1, -1).some((p) => coreRuntimeTrees.has(p.toLowerCase())) && realFile(root, f));
   const hookFiles = candidates.filter((f) => /^hooks\/[\w.-]+\.(sh|js|py)$/.test(f) &&
     f !== "hooks/run-hook.js" && realFile(root, f));
-  const settings = JSON.parse(fs.readFileSync(path.join(root, "settings.json"), "utf8"));
+  const settings = JSON.parse(fs.readFileSync(path.join(root, "settings.base.json"), "utf8"));
   const wiring = new Map();
   const add = (event, matcher, entry) => {
     if (entry.type !== "command" || typeof entry.command !== "string") return;
@@ -130,7 +130,7 @@ export function collectCore(root) {
   const sourceFiles = [...new Set([
     ...skills, ...inventory.agents, ...inventory.commands, ...inventory.routerCommands,
     ...inventory.hooks.map((h) => h.file), ...inventory.rules, ...inventory.checklists, ...inventory.templates,
-    ".gitmodules", "settings.json", "docs/MCP-SERVERS.md", "scripts/generate-counts.mjs", "scripts/count-inventory.mjs",
+    ".gitmodules", "settings.base.json", "docs/MCP-SERVERS.md", "scripts/generate-counts.mjs", "scripts/count-inventory.mjs",
     "scripts/public-output-safety.mjs", "scripts/media-routing.mjs",
   ])].sort(compare);
   const files = sourceFiles.map((file) => ({ path: file, sha256: digest(fs.readFileSync(path.join(root, file))) }));

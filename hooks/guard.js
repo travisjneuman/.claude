@@ -36,7 +36,10 @@ function runLocalGuard(tool) {
     try { payload = JSON.stringify({ ...JSON.parse(RAW), tool_name: "Bash" }); } catch {}
   }
   const path = require("path");
-  const local = path.join(require("os").homedir(), ".claude", "local", "hooks", "local-pre-tool-use.py");
+  const configDir = process.env.CLAUDE_CONFIG_DIR
+    ? path.resolve(process.env.CLAUDE_CONFIG_DIR)
+    : path.join(require("os").homedir(), ".claude");
+  const local = path.join(configDir, "local", "hooks", "local-pre-tool-use.py");
   if (!fs.existsSync(local)) return;
   const py = process.platform === "win32" ? "python" : "python3";
   const r = require("child_process").spawnSync(py, [local], { input: payload, encoding: "utf8", timeout: 9000 });
@@ -65,8 +68,8 @@ function deny(reason) {
 // in an unrelated command does not trip the destructive-command checks.
 function stripHeredocs(cmd) {
   return cmd
-    .replace(/<<-?\s*['"]?(\w+)['"]?[\s\S]*?\n\1\b/g, "")
-    .replace(/@(['"])[ \t]*\r?\n[\s\S]*?\n\1@/g, ""); // PowerShell here-strings
+    .replace(/(<<-?\s*['"]?(\w+)['"]?[^\r\n]*)\r?\n(?:[\s\S]*?\r?\n)?[ \t]*\2(?=[ \t]*(?:\r?\n|$))/g, "$1")
+    .replace(/(@(['"])[ \t]*)\r?\n(?:[\s\S]*?\r?\n)?\2@/g, "$1"); // PowerShell here-strings
 }
 
 // `git` plus global options before the subcommand: -C <path>, -c <key=value>,
@@ -88,7 +91,7 @@ const BASH_RULES = [
   [git(String.raw`\s+push\b[^\n;&|]*?\s(?:--force(?:-if-includes)?(?![\w-])|-[a-zA-Z0-9]*f[a-zA-Z0-9]*(?![\w-])|["']?\+[^\s"'])`), "Force push is blocked.", "approvable"],
   [git(String.raw`\s+push\b[^\n;&|]*\s--force-with-lease(?![\w-])`), "Force push (with lease) is blocked.", "approvable"],
   [git(String.raw`\s+reset\b[^\n;&|]*?\s--hard(?![\w-])`), "git reset --hard discards work and is blocked.", "approvable"],
-  [git(String.raw`\s+clean\s+-[a-zA-Z]*[fdx]`), "git clean deleting files is blocked."],
+  [git(String.raw`\s+clean\b[^\n;&|]*(?:\s+-[a-zA-Z]*[fdx]|\s+--force\b)`), "git clean deleting files is blocked."],
   [git(String.raw`\s+(checkout|restore)\s+(--\s+)?(\.|:\/)(\s|$)`), "Discarding all working-tree changes is blocked."],
   [/\bchmod\s+-R\s+777\b/, "chmod -R 777 is blocked."],
   [/\b(curl|wget)\b[^\n|]*\|\s*(sudo\s+)?(ba|z)?sh\b/, "Piping a download straight into a shell is blocked; download, inspect, then run."],
@@ -117,7 +120,7 @@ const OWNER_APPROVED_FORCE = /(^|[\s;&|(])GUARD_APPROVED_FORCE=[A-Za-z0-9_.-]+\/
 // The same record in PowerShell: $env:GUARD_APPROVED_FORCE = '<owner>/<repo>'; git push ...
 const OWNER_APPROVED_FORCE_PS = /\$env:GUARD_APPROVED_FORCE\s*=\s*(["'])[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\1/i;
 
-const ATTRIBUTION = /Co-Authored-By:\s*(Claude|Codex|ChatGPT|OpenAI|Anthropic|AI\b|.*noreply@anthropic\.com)/i;
+const ATTRIBUTION = /Co-Authored-By:\s*(Claude|Codex|ChatGPT|OpenAI|Anthropic|Gemini|Copilot|AI\b|.*noreply@(?:anthropic|openai)\.com)/i;
 
 function checkShell(input, powershell) {
   const raw = String(input.tool_input?.command || "");
@@ -136,12 +139,14 @@ function checkShell(input, powershell) {
 }
 
 const PROTECTED_WRITE = [
-  [/(^|\/)\.env(\.(local|production|staging|development|test))?$/, "Environment files hold secrets; edit them manually."],
-  [/(^|\/)(credentials|service-account[^/]*|[^/]*-credentials)\.json$/, "Credential files must not be modified by automation."],
-  [/(^|\/)\.git\//, "Files inside .git/ are managed by git."],
-  [/(^|\/)node_modules\//, "node_modules is managed by the package manager."],
-  [/(^|\/)\.(ssh|gnupg)\//, "SSH/GPG directories must be managed manually."],
-  [/(^|\/)(id_rsa|id_ed25519|id_ecdsa)[^/]*$|\.(pem|key|p12|pfx|jks)$/, "Private key files must not be modified by automation."],
+  [/(^|\/)\.env(\.(local|production|staging|development|test)(\.local)?)?$/i, "Environment files hold secrets; edit them manually."],
+  [/(^|\/)\.dev\.vars(\.[^/]+)?$/i, "Local dev secret files must be edited manually."],
+  [/(^|\/)(\.?credentials|service-account[^/]*|[^/]*-credentials|auth)\.json$/i, "Credential files must not be modified by automation."],
+  [/(^|\/)\.netrc$/i, "Credential files must not be modified by automation."],
+  [/(^|\/)\.git\//i, "Files inside .git/ are managed by git."],
+  [/(^|\/)node_modules\//i, "node_modules is managed by the package manager."],
+  [/(^|\/)\.(ssh|gnupg)\//i, "SSH/GPG directories must be managed manually."],
+  [/(^|\/)(id_rsa|id_ed25519|id_ecdsa)[^/]*$|\.(pem|key|p8|p12|pfx|jks)$/i, "Private key files must not be modified by automation."],
 ];
 
 function checkWrite(input) {

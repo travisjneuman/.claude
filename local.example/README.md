@@ -11,7 +11,8 @@ Up: [README](../README.md) · Not here: public, shared rules are in `rules/` (li
 | private rule, about me, GitHub owner, git identity | [`rules/00-me.md`](./rules/00-me.md) | Loads in every session once linked as `rules/local` |
 | settings for all machines, push owners, pull cadence, autopush | [`shared.env`](./shared.env) | Keys explained in [Settings](#settings-read-by-the-toolkit-hooks) below |
 | per-machine settings, project dirs, push command | [`hosts/example.env`](./hosts/example.env) | Copy or link to `~/.claude/.env.local` |
-| public-safety gate, private names that must never be committed | [`public-safety-patterns.txt`](./public-safety-patterns.txt) | Read by the pre-commit hook |
+| private settings, plugins, theme, model, extra hooks | `local/settings.overlay.json` (create it; gitignored) | Merged on top of `settings.base.json` into `settings.json` by `node scripts/build-settings.mjs` |
+| public-safety gate, private names that must never be committed | [`public-safety-patterns.txt`](./public-safety-patterns.txt) | Read by the pre-commit hook; optional `local/public-safety-config.json` lists allowed public contacts/identities |
 | private hooks | `local/hooks/` (create it; not shipped in the template) | `local-session-start.sh`, `local-pre-tool-use.py` |
 | private Image Studio connection, context exclusions, job records | `local/image-studio.md` (create it privately) | Read by the automatic `image-studio` skill; trusted origin, native server names, dynamic knowledge root and privacy/media policy, never credentials |
 | setup on a new machine | [Setup](#setup-on-a-machine) below | |
@@ -37,9 +38,11 @@ graph LR
 ├── hooks/
 │   ├── local-session-start.sh # optional; runs at session start (dispatched by hooks/run-hook.js)
 │   └── local-pre-tool-use.py  # optional; runs before Bash/EnterWorktree/Agent calls
+├── settings.overlay.json      # optional; merges onto settings.base.json -> gitignored settings.json
 ├── shared.env                 # settings shared by all your machines
 ├── hosts/<HOST>.env           # per-machine settings; copy or link to ~/.claude/.env.local
-└── public-safety-patterns.txt # regexes the public repo must never contain (pre-commit gate)
+├── public-safety-patterns.txt # regexes the public repo must never contain (pre-commit gate)
+└── public-safety-config.json  # optional; JSON allowlists (publicContacts, allowedIdentities) for safety gate
 ```
 
 ### Setup on a machine
@@ -48,8 +51,11 @@ graph LR
 cp -R ~/.claude/local.example ~/.claude/local      # or link a folder you back up elsewhere
 ln -s ../local/rules ~/.claude/rules/local
 cp ~/.claude/local/hosts/example.env ~/.claude/.env.local   # then edit
+node ~/.claude/scripts/build-settings.mjs
 bash ~/.claude/scripts/setup-hooks.sh
 ```
+
+**Settings overlay merge rules (`scripts/build-settings.mjs`):** objects merge key by key with `local/settings.overlay.json` winning; setting a key to `null` removes it from the base; arrays replace base values except `permissions.allow`, `permissions.deny`, `permissions.ask`, and `claudeMdExcludes`, which combine; top-level keys written directly into `settings.json` by Claude Code are preserved.
 
 Keep a backup of `local/` somewhere private (a private repo or notes vault). Git never sees it.
 

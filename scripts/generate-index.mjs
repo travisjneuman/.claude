@@ -64,23 +64,24 @@ const clip = (s, n = 110) => {
 
 // ---------- domains ----------
 const DOMAINS = [
-  ["workflow", "Workflow & toolkit", /\b(milestone|phase|backlog|handoff|session|workstream|router|routing|toolkit|index|counts|bootstrap|backup|standardi[sz]e|skill[- ]finder|discover|workspace|todo|plan(ning)?|roadmap|changelog|decision log|log-decision|context|scaffold|init-project|list-skills|pull-repos|repos|auto-claude|autonomous|agent teams?|team composition)\b/i],
-  ["security", "Security & compliance", /\b(security|owasp|secure|secret|vulnerab|compliance|soc ?2|hipaa|gdpr|pci|threat|pentest|devsecops|harden)/i],
-  ["mobile", "Mobile", /\b(ios|ipados|android|swift(ui)?|kotlin|flutter|dart|react native|expo|mobile|testflight|app store)\b/i],
-  ["frontend", "Frontend, UI & UX", /\b(react|vue|nuxt|svelte|next\.?js|css|tailwind|ui|ux|design system|animation|accessib|a11y|wcag|frontend|pwa|seo|i18n|locali[sz]|browser extension)\b/i],
-  ["backend", "Backend, APIs & data stores", /\b(api|graphql|rest|openapi|database|sql|postgres|mongo|redis|microservices?|monolith|low-code|internal tools?|event[- ]driven|kafka|websocket|realtime|serverless|edge|lambda|workers|payment|stripe|email|auth(entication)?|oauth|jwt|django|fastapi|nestjs|backend)\b/i],
-  ["infra", "DevOps, cloud & observability", /\b(devops|cloud|docker|kubernetes|k8s|terraform|ci\/?cd|pipeline|deploy|monitoring|observab|opentelemetry|sre|infrastructure)\b/i],
-  ["data-ai", "Data, ML & AI", /\b(machine learning|ml|llm|rag|ai agents?|prompt|vector|data (science|engineering)|analytics|statistic|etl|warehouse|pytorch|tensorflow)\b/i],
-  ["quality", "Quality, testing & maintenance", /\b(test(ing|s)?|tdd|e2e|review|debug|refactor|performance|profil|tech[- ]debt|document(ation|er)|migrat|dependenc|lint|code quality|explain)/i],
-  ["systems", "Desktop, systems & languages", /\b(electron|tauri|macos|desktop|embedded|iot|firmware|rust|golang|go expert|c\+\+|cpp|cli|wasm|webassembly|game|unity|unreal|godot|blockchain|web3|solidity|ar\/vr|xr|spatial|python|typescript|javascript|java)\b/i],
-  ["creative", "Creative & content", /\b(brand|graphic|visual design|video|audio|podcast|motion|content|newsletter|copywrit|storytelling|presentation|document|docx|pdf|pptx|xlsx|spreadsheet)\b/i],
-  ["business", "Business & product", /\b(business|strategy|sales|marketing|finance|financial|hr|talent|legal|contract|product manag|startup|fundrais|grant|investment|real estate|operations|supply chain|esg|sustainab|leadership|risk|customer|monetiz|pricing|growth|nonprofit|decision|comparison|compare|flowchart|process map)/i],
-  ["research", "Research, learning & life", /\b(research|literature|course|learning|debate|interview|career|travel|recipe|event plan|volunteer|health|wellness|onboarding)/i],
+  ["workflow", "Workflow & toolkit", /\b(milestone|phase|backlog|handoff|session|workstream|router|routing|toolkit|index|counts|bootstrap|backup|standardi[sz]e|skill[- ]finder|discover|workspace|todo|plan(ning)?|roadmap|changelog|decision log|log-decision|context|scaffold|init-project|list-skills|pull-repos|repos|auto-claude|autonomous|agent teams?|team composition)\b/gi],
+  ["security", "Security & compliance", /\b(security|owasp|secure|secret|vulnerab|compliance|soc ?2|hipaa|gdpr|pci|threat|pentest|devsecops|harden)/gi],
+  ["mobile", "Mobile", /\b(ios|ipados|android|swift(ui)?|kotlin|flutter|dart|react native|expo|mobile|testflight|app store)\b/gi],
+  ["frontend", "Frontend, UI & UX", /\b(react|vue|nuxt|svelte|next\.?js|css|tailwind|ui|ux|design system|animation|accessib|a11y|wcag|frontend|pwa|seo|i18n|locali[sz]|browser extension)\b/gi],
+  ["backend", "Backend, APIs & data stores", /\b(api|graphql|rest|openapi|database|sql|postgres|mongo|redis|microservices?|monolith|low-code|internal tools?|event[- ]driven|kafka|websocket|realtime|serverless|edge|lambda|workers|payment|stripe|email|auth(entication)?|oauth|jwt|django|fastapi|nestjs|backend)\b/gi],
+  ["infra", "DevOps, cloud & observability", /\b(devops|cloud|docker|kubernetes|k8s|terraform|ci\/?cd|pipeline|deploy|monitoring|observab|opentelemetry|sre|infrastructure)\b/gi],
+  ["data-ai", "Data, ML & AI", /\b(machine learning|ml|llm|rag|ai agents?|prompt|vector|data (science|engineering)|analytics|statistic|etl|warehouse|pytorch|tensorflow)\b/gi],
+  ["quality", "Quality, testing & maintenance", /\b(test(ing|s)?|tdd|e2e|review|debug|refactor|performance|profil|tech[- ]debt|document(ation|er)|migrat|dependenc|lint|code quality|explain)/gi],
+  ["systems", "Desktop, systems & languages", /\b(electron|tauri|macos|desktop|embedded|iot|firmware|rust|golang|go expert|c\+\+|cpp|cli|wasm|webassembly|game|unity|unreal|godot|blockchain|web3|solidity|ar\/vr|xr|spatial|python|typescript|javascript|java)\b/gi],
+  ["creative", "Creative & content", /\b(brand|graphic|visual design|video|audio|podcast|motion|content|newsletter|copywrit|storytelling|presentation|document|docx|pdf|pptx|xlsx|spreadsheet)\b/gi],
+  ["business", "Business & product", /\b(business|strategy|sales|marketing|finance|financial|hr|talent|legal|contract|product manag|startup|fundrais|grant|investment|real estate|operations|supply chain|esg|sustainab|leadership|risk|customer|monetiz|pricing|growth|nonprofit|decision|comparison|compare|flowchart|process map)/gi],
+  ["research", "Research, learning & life", /\b(research|literature|course|learning|debate|interview|career|travel|recipe|event plan|volunteer|health|wellness|onboarding)/gi],
 ];
 function domainOf(text) {
+  const s = String(text);
   let best = ["other", -1];
   for (const [id, , re] of DOMAINS) {
-    const hits = (String(text).match(new RegExp(re.source, "gi")) || []).length;
+    const hits = (s.match(re) || []).length;
     if (hits > best[1]) best = [id, hits];
   }
   return best[1] > 0 ? best[0] : "other";
@@ -161,17 +162,30 @@ const tokens = (s) => new Set(String(s).toLowerCase().match(/[a-z][a-z0-9+#.]{2,
 const STOP = new Set(["use", "when", "and", "the", "for", "with", "this", "that", "from", "into", "patterns", "development", "expert", "specialist", "using", "including", "any", "all", "best", "practices"]);
 const tok = new Map(nodes.map((n) => [n.id, new Set([...tokens(`${n.name} ${n.description}`)].filter((t) => !STOP.has(t)))]));
 const overlap = (a, b) => { let c = 0; for (const t of tok.get(a)) if (tok.get(b).has(t)) c++; return c; };
+const nodesByType = new Map();
+for (const n of nodes) {
+  let list = nodesByType.get(n.type);
+  if (!list) { list = []; nodesByType.set(n.type, list); }
+  list.push(n);
+}
+const byType = (t) => nodesByType.get(t) || [];
 const edges = [];
-const byType = (t) => nodes.filter((n) => n.type === t);
+const relatedByFrom = new Map();
+const addEdge = (from, to, relKind) => {
+  edges.push({ from, to, rel: relKind });
+  let list = relatedByFrom.get(from);
+  if (!list) { list = []; relatedByFrom.set(from, list); }
+  list.push(to.split(":").slice(1).join(":"));
+};
 for (const s of byType("skill")) {
   const pick = (type, k) => byType(type)
     .map((n) => [n, overlap(s.id, n.id) + (n.domain === s.domain ? 1 : 0)])
     .filter(([, score]) => score >= 3).sort((a, b) => b[1] - a[1]).slice(0, k);
-  for (const [n] of pick("agent", 3)) edges.push({ from: s.id, to: n.id, rel: "pairs-with" });
-  for (const [n] of pick("rule", 2)) edges.push({ from: s.id, to: n.id, rel: "rules" });
-  for (const [n] of pick("doc", 2)) edges.push({ from: s.id, to: n.id, rel: "reference" });
+  for (const [n] of pick("agent", 3)) addEdge(s.id, n.id, "pairs-with");
+  for (const [n] of pick("rule", 2)) addEdge(s.id, n.id, "rules");
+  for (const [n] of pick("doc", 2)) addEdge(s.id, n.id, "reference");
 }
-const related = (id) => edges.filter((e) => e.from === id).map((e) => e.to.split(":").slice(1).join(":"));
+const related = (id) => relatedByFrom.get(id) || [];
 
 // ---------- render INDEX.md ----------
 const count = (t) => byType(t).length;
@@ -301,10 +315,12 @@ const outputs = [
   [path.join(root, "skills/MASTER_INDEX.md"), masterMd],
   [settingsPath, settingsOut],
 ];
-const stale = outputs.filter(([p, c]) => read(p) !== c).map(([p]) => rel(p));
+const staleOutputs = outputs.filter(([p, c]) => read(p) !== c);
+const stale = staleOutputs.map(([p]) => rel(p));
 if (write) {
-  for (const [p, c] of outputs) { fs.mkdirSync(path.dirname(p), { recursive: true }); if (read(p) !== c) fs.writeFileSync(p, c); }
+  for (const [p, c] of staleOutputs) { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, c); }
   // Local-only marketplace catalog (gitignored; generated when clones exist).
+  // Read each SKILL.md once: extract frontmatter and hash normalized body in a single pass.
   const cat = [];
   for (const m of marketplaces.filter((m) => m.cloned)) {
     const stack = [path.join(root, m.path)];
@@ -317,10 +333,13 @@ if (write) {
         const full = path.join(d, e.name);
         if (e.isDirectory()) stack.push(full);
         else if (e.name === "SKILL.md") {
-          const fm = frontmatter(read(full));
+          const text = read(full);
+          const fm = frontmatter(text);
           const name = fm.name || path.basename(d);
           const description = fm.description || "";
-          cat.push({ marketplace: m.name, name, description: clip(description, 200), path: rel(full) });
+          const body = text.replace(/^---[\s\S]*?---/, "").replace(/\s+/g, " ").trim().toLowerCase();
+          const bodyHash = createHash("sha1").update(body).digest("hex");
+          cat.push({ marketplace: m.name, name, description: clip(description, 200), path: rel(full), bodyHash });
         }
       }
     }
@@ -331,11 +350,9 @@ if (write) {
   const rank = (m) => { const i = CANONICAL.indexOf(m); return i === -1 ? CANONICAL.length : i; };
   cat.sort((a, b) => rank(a.marketplace) - rank(b.marketplace) || a.marketplace.localeCompare(b.marketplace));
   const seen = new Map();
-  for (const c of cat) {
-    const body = read(path.join(root, c.path)).replace(/^---[\s\S]*?---/, "").replace(/\s+/g, " ").trim().toLowerCase();
-    const key = createHash("sha1").update(body).digest("hex");
-    if (seen.has(key)) seen.get(key).copies++;
-    else seen.set(key, { ...c, copies: 1 });
+  for (const { bodyHash, ...entry } of cat) {
+    if (seen.has(bodyHash)) seen.get(bodyHash).copies++;
+    else seen.set(bodyHash, { ...entry, copies: 1 });
   }
   const unique = [...seen.values()];
   if (unique.length) fs.writeFileSync(path.join(root, "index/marketplace-catalog.json"), JSON.stringify(unique) + "\n");

@@ -3,7 +3,7 @@
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { TextDecoder } from "node:util";
-import { isPlaceholderValue, loadPrivatePatterns, scanRealSecrets } from "../public-output-safety.mjs";
+import { isPlaceholderValue, loadPrivatePatterns } from "../public-output-safety.mjs";
 
 function git(args, root) {
   const result = spawnSync("git", [...(root ? ["-C", root] : []), ...args], {
@@ -33,11 +33,16 @@ try {
     "cache", "paste-cache", "image-cache", "downloads", "statsig", "telemetry", "usage-data",
     "logs", "backups", ".backups", ".archive", "security",
     "ssh", "seed-admin", "dev-mods", "spares", "state", "rm-guard", "cc-plugin-buddy", "chrome", "themes",
+    ".worktrees", ".auto-claude", ".planning", ".vscode", ".idea", "node_modules",
   ]);
   const privateNames = new Set([
     ".credentials.json", ".credentials.lock", "credentials.json", "history.jsonl", ".mcp.json",
-    ".env", ".env.local", ".env.production", "settings.local.json", "CLAUDE.local.md",
-    ".claude.json", "last-session.md", ".netrc", "auth.json", "id_rsa", "id_ed25519", "id_ecdsa",
+    ".env", ".env.local", ".env.production", "settings.local.json", "claude.local.md",
+    ".claude.json", "last-session.md", ".netrc", ".npmrc", ".pypirc", "auth.json",
+    "id_rsa", "id_ed25519", "id_ecdsa",
+    "policy-limits.json", "remote-settings.json", "remote-settings.json.synced-at",
+    "stats-cache.json", "mcp-needs-auth-cache.json", "installed_plugins.json",
+    "known_marketplaces.json", "blocklist.json", "up-to-date-pins.json", ".mc-context.md",
   ]);
   const privateNamePatterns = [
     /^\.dev\.vars(?:\..*)?$/i,
@@ -45,12 +50,22 @@ try {
     /^\.env\..*\.local$/i,
     /^\.claude-counts-stage-/i,
     /^service-account.*\.json$/i,
+    /^policy-limits\.json\./i,
+    /^security_warnings_state_.*\.json$/i,
   ];
+  const privatePathPrefixes = [
+    "rules/local/", "skills/synced/", "skills/.trash/",
+    "plugins/cache/", "plugins/data/", "plugins/synced/", "plugins/store/", "plugins/.trash/",
+  ];
+  const privateExactPaths = new Set([
+    "settings.json", "vscode/settings.json", "index/marketplace-catalog.json",
+  ]);
   const blockedExtensions = /\.(?:pem|key|p8|p12|pfx|jks|db|sqlite[^/]*)$/i;
   const patternGate = loadPrivatePatterns(root);
   // Symmetric bounded quote matcher: closing quote matches opening quote,
-  // capped on a single line (1..512 chars) for linear-time ReDoS safety.
-  const secretAssignment = /\b(api[_-]?key|secret|password|token|credential|private[_-]?key)["']?\s*[:=]\s*(?:"([^"\r\n]{1,512})"|'([^'\r\n]{1,512})')/gi;
+  // capped on a single line (1..512 chars) and bounded prefix (0..40 chars) for
+  // linear-time ReDoS safety, covering prefixed names like JWT_SECRET / access_token.
+  const secretAssignment = /\b[A-Za-z0-9_]{0,40}(?:api[_-]?key|secret|password|token|credential|private[_-]?key)\b["']?\s*[:=]\s*(?:"([^"\r\n]{1,512})"|'([^'\r\n]{1,512})')/gi;
   // Source-reviewed instructional examples only: exact public path + literal.
   // Published status alone is not evidence that a credential is safe. These
   // synthetic/truncated examples never exempt settings, scripts or new paths;
@@ -74,11 +89,12 @@ try {
   ]);
   for (const [stageIndex, file] of staged.entries()) {
     stageOrdinal = stageIndex + 1;
-    const parts = file.split("/");
+    const fileLower = file.toLowerCase();
+    const parts = fileLower.split("/");
     const base = path.posix.basename(file);
-    if (file.startsWith("plugins/marketplaces/")) throw new Error("Marketplace clone content is staged; commit blocked.");
-    if (ignored.has(file) || file === "settings.json" || privateRoots.has(parts[0]) ||
-        file.startsWith("rules/local/") || file.startsWith("skills/synced/") ||
+    if (fileLower.startsWith("plugins/marketplaces/")) throw new Error("Marketplace clone content is staged; commit blocked.");
+    if (ignored.has(file) || privateExactPaths.has(fileLower) || privateRoots.has(parts[0]) ||
+        privatePathPrefixes.some((prefix) => fileLower.startsWith(prefix)) ||
         blockedExtensions.test(base) ||
         parts.some((part) => privateNames.has(part) || privateNamePatterns.some((re) => re.test(part)))) {
       throw new Error("Private, ignored or temporary content is staged; commit blocked.");
@@ -108,10 +124,10 @@ try {
         throw new Error("Symlink to a path outside the repository is staged; commit blocked.");
       }
     }
-    scanRealSecrets(text);
+    // patternGate already runs scanRealSecrets (plus private or built-in patterns).
     patternGate(text);
     for (const match of text.matchAll(secretAssignment)) {
-      const value = match[2] ?? match[3];
+      const value = match[1] ?? match[2];
       if (isPlaceholderValue(value) || publicPlaceholdersByPath.get(file)?.has(value)) continue;
       throw new Error("Potential credential in final staged content; commit blocked.");
     }
@@ -119,7 +135,7 @@ try {
   console.log("Staged marketplace, privacy, credential and ignored-file safety gates passed. No generation or tests run.");
 } catch (error) {
   // Never emit filenames, patterns, source URLs, matched text or raw Git errors.
-  const reason = /^(?:Private pattern gate blocked public content at line [0-9]+; refusing publication\.|Potential credential in final staged content; commit blocked\.|Symlink to a path outside the repository is staged; commit blocked\.)$/.test(error.message) ? error.message : "Staged publication safety failed.";
+  const reason = /^(?:Private pattern gate blocked public content at line [0-9]+; refusing publication\.|Potential credential in final staged content; commit blocked\.|Symlink to a path outside the repository is staged; commit blocked\.|Marketplace clone(?:\/gitlink)? content is (?:staged|not publishable); commit blocked\.|Private, ignored or temporary content is staged; commit blocked\.|Staged text (?:is not readable UTF-8|contains binary data); commit blocked\.)$/.test(error.message) ? error.message : "Staged publication safety failed.";
   console.error(`COMMIT BLOCKED: ${reason} Staged entry ${stageOrdinal}. Review the index and private policy locally; do not bypass the hook.`);
   process.exitCode = 1;
 }

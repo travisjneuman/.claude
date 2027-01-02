@@ -1,344 +1,130 @@
 ---
 name: Configuration
-description: Complete reference for settings.json, CLAUDE.md, hooks, MCP servers, and permission configuration.
+description: Reference for settings.base.json, local/settings.overlay.json, CLAUDE.md, hooks, permissions, and .env.local.
 category: reference
 ---
 
 # Configuration Files
 
-Detailed documentation of all configuration files and their settings.
+Reference for the toolkit's configuration layers, settings, hooks, and environment switches.
 
-**Last Updated:** February 2026 (v2.10.1)
-
----
-
-## Configuration Hierarchy
-
-Claude Code loads settings from multiple locations, merged in order:
-
-1. **System defaults** (built into Claude Code)
-2. **User settings** (`~/.claude/settings.json`)
-3. **User local** (`~/.claude/settings.local.json`)
-4. **Project settings** (`.claude/settings.json` in project)
-5. **Project local** (`.claude/settings.local.json` in project)
-
-Later files override earlier ones.
+Up: [docs/README.md](./README.md) · Not here: hook internals are in [hooks/README.md](../hooks/README.md); private layer layout is in [local.example/README.md](../local.example/README.md); MCP options are in [MCP-SERVERS.md](./MCP-SERVERS.md).
 
 ---
 
-## File: `settings.json`
+## Layered Settings Architecture
 
-**Location:** `~/.claude/settings.json`
+Claude Code reads `~/.claude/settings.json` (plus project `.claude/settings.json` and `.claude/settings.local.json`). To keep personal plugins, themes, and host-specific hooks out of this public repository, the toolkit splits user settings into two layers:
 
-**Purpose:** Main configuration for permissions, plugins, and preferences.
+1. **`settings.base.json` (tracked)** — public toolkit defaults: permissions, public hook wiring, `skillOverrides` (`name-only` tiers), attribution suppression, and telemetry-off `env` variables.
+2. **`local/settings.overlay.json` (gitignored, optional)** — your private choices: `enabledPlugins`, `extraKnownMarketplaces`, model/effort/theme preferences, extra hooks (such as `session-start-repo-health.sh` or `session-end-repo-health.sh`), and extra `env` or `claudeMdExcludes`.
+3. **`settings.json` (gitignored, generated)** — produced locally by `node ~/.claude/scripts/build-settings.mjs` (also invoked automatically by `scripts/install.sh`, `scripts/install-in-place.sh`, `scripts/setup-new-machine.sh`, `_pull-all-repos.sh`, and the `post-merge` git hook).
 
-### Current Configuration
+### Merge Rules (`scripts/build-settings.mjs`)
+
+- **Objects** merge recursively key by key, with `local/settings.overlay.json` taking precedence.
+- **`null`** in the overlay deletes that key from the merged output.
+- **Arrays** are replaced by the overlay, except `permissions.allow`, `permissions.deny`, `permissions.ask`, and `claudeMdExcludes`, which are unioned.
+- **Existing top-level keys** present in `settings.json` (for example written by `/config`) but absent from both layers are preserved across rebuilds.
+
+```bash
+# Build or refresh settings.json
+node ~/.claude/scripts/build-settings.mjs
+
+# Preview merged output without writing
+node ~/.claude/scripts/build-settings.mjs --stdout
+
+# Check whether settings.json is out of date (exits 1 if stale)
+node ~/.claude/scripts/build-settings.mjs --check
+```
+
+---
+
+## Key Settings in `settings.base.json`
+
+### Telemetry & Privacy (`env`)
+
+All third-party telemetry, error reporting, bug reporting, and feedback surveys are disabled by default:
 
 ```json
-{
-  "permissions": {
-    "allow": [
-      "SlashCommand(/run-prompt:*)",
-      "Bash(git add:*)",
-      "Bash(git commit:*)",
-      "Bash(npm run test)",
-      "WebSearch",
-      ...
-    ],
-    "deny": [],
-    "ask": [],
-    "defaultMode": "bypassPermissions"
-  },
-  "extraKnownMarketplaces": {
-    "claude-plugins-official": { "source": { "source": "github", "repo": "anthropics/claude-plugins-official" }, "autoUpdate": true }
-  },
-  "enabledPlugins": {
-    "commit-commands@claude-plugins-official": true,
-    "typescript-lsp@claude-plugins-official": true,
-    ...
-  },
-  "enableAllProjectMcpServers": false,
-  "outputStyle": "default",
-  "spinnerTipsEnabled": false
+"env": {
+  "MAX_MCP_OUTPUT_TOKENS": "15000",
+  "DISABLE_TELEMETRY": "1",
+  "DISABLE_ERROR_REPORTING": "1",
+  "DISABLE_BUG_COMMAND": "1",
+  "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1",
+  "CLAUDE_CODE_ENABLE_TELEMETRY": "0",
+  "DO_NOT_TRACK": "1"
 }
 ```
 
-### Key Settings Explained
+### Permissions (`permissions`)
 
-#### `permissions.defaultMode`
+- **`defaultMode`**: `"bypassPermissions"` (full-access execution backed by `hooks/guard.js`). Override to `"default"` or `"plan"` in `local/settings.overlay.json` if you prefer interactive prompts.
+- **`allow` / `deny` / `ask`**: tool patterns such as `WebSearch`, `WebFetch(domain:github.com)`, `Bash(git *)`, `Read(path:*)`, `Write(path:*)`.
 
-| Value                 | Behavior                               |
-| --------------------- | -------------------------------------- |
-| `"bypassPermissions"` | Skip most permission prompts (current) |
-| `"default"`           | Ask for permissions as normal          |
-| `"plan"`              | Always use plan mode                   |
+### Context & Token Hygiene
 
-#### `permissions.allow`
+- **`skillOverrides`**: generated by `scripts/generate-index.mjs --write` from `index/tiers.json`. Non-core skills and commands stay installed and invocable as `"name-only"` entries so startup context stays lean.
+- **`disableBundledSkills: true`** and **`disableClaudeAiConnectors: true`**: keep unrequested bundled skills and remote connectors out of the always-on tool budget.
+- **`enableAllProjectMcpServers: false`**: prevents project MCP servers from loading until explicitly approved.
+- **`autoMemoryEnabled: false`**: durable rules belong in `CLAUDE.md` / `AGENTS.md` and project docs rather than opaque auto-memory notes.
+- **`attribution: { "commit": "", "pr": "" }`** and **`includeGitInstructions: false`**: suppress AI attribution trailers and redundant built-in git prose.
+- **`pluginConfigs["agents-md@builtin"]`**: configured with `"instructionFiles": "claude-md-and-agents-md"` so shared `AGENTS.md` files load alongside `CLAUDE.md`.
+- **`bashOutputMaxChars: 15000`**: caps verbose shell output before it floods context.
 
-Pre-approved tool patterns. Format: `ToolName(pattern:*)`
+### Hooks & Status Line
 
-**Examples:**
-
-```json
-"Bash(git commit:*)"      // Any git commit command
-"Bash(npm run test)"      // Exact command
-"WebSearch"               // Any web search
-"Skill(debug-like-expert)" // Specific skill
-"WebFetch(domain:docs.anthropic.com)" // Specific domain
-```
-
-#### `enableAllProjectMcpServers`
-
-| Value   | Behavior                                                     |
-| ------- | ------------------------------------------------------------ |
-| `false` | MCP servers only load when explicitly called (saves context) |
-| `true`  | All MCP servers load on startup                              |
-
-**Current:** `false` - Recommended for context efficiency.
-
-#### `enabledPlugins`
-
-Map of plugin IDs to enabled status.
-
-**Format:** `"plugin-name@marketplace": true/false`
-
-#### `alwaysThinkingEnabled`
-
-When `true`, Claude uses extended thinking for all responses.
-
-#### `spinnerTipsEnabled`
-
-When `false`, disables tip messages during loading spinners.
-
----
-
-## File: `settings.local.json`
-
-**Location:** `~/.claude/settings.local.json`
-
-**Purpose:** Local overrides that shouldn't be shared.
-
-**Current state:** Identical to `settings.json` (they were synced).
-
-**Use cases:**
-
-- Machine-specific permissions
-- Personal preferences
-- Testing different configs
-
----
-
-## File: `.claude.json` (MCP Servers)
-
-**Location:** `~/.claude.json` (NOT inside .claude/)
-
-**Purpose:** MCP server configurations
-
-### Portable Backup
-
-A clean copy is maintained at `~/.claude/.claude.json` containing only MCP servers.
-
-### Current MCP Servers
-
-```json
-{
-  "mcpServers": {
-    "sequential-thinking": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-sequential-thinking"]
-    },
-    "memory": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-memory"]
-    },
-    "filesystem": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-filesystem", "."]
-    },
-    "sqlite": {
-      "type": "stdio",
-      "command": "uvx",
-      "args": ["mcp-server-sqlite"]
-    }
-  }
-}
-```
-
-### Other Fields (Auto-Generated)
-
-The real `~/.claude.json` also contains (all auto-generated):
-
-- `numStartups` - Startup counter
-- `cachedChangelog` - Release notes cache (~55KB)
-- `projects` - Machine-specific project data
-- `oauthAccount` - Login info
-- `tipsHistory` - Seen tips
-- Various caches and trackers
-
-**These regenerate automatically** - don't copy them to new machines.
+All hooks execute via `hooks/run-hook.js` in exec form (`"command": "node"`, `"args": [...]`), honoring `CLAUDE_CONFIG_DIR` (defaulting to `~/.claude`). See [hooks/README.md](../hooks/README.md) for the complete lifecycle table and token/time costs.
 
 ---
 
 ## File: `CLAUDE.md`
 
-**Location:** `~/.claude/CLAUDE.md` (global) or `./CLAUDE.md` (project)
+**Location:** `~/.claude/CLAUDE.md` (global) or `./CLAUDE.md` / `./AGENTS.md` (project)
 
-**Purpose:** Persistent memory and instructions for Claude.
-
-### How It Works
-
-- Claude reads this file at the start of each session
-- Add instructions you repeat often
-- Use `#` in Claude Code to quickly add notes
-
-### Recommended Content
-
-```markdown
-# Global Preferences
-
-## Coding Standards
-
-- Use TypeScript for all new code
-- Prefer functional patterns
-
-## Common Tasks
-
-- Build: `npm run build`
-- Test: `npm test`
-
-## Things That Work
-
-- Pattern X for problem Y
-
-## Things To Avoid
-
-- Don't use library Z (broken)
-```
+Always loaded into every session. Keep it concise (checked against the line budget in `scripts/check-budgets.mjs`). Personal or machine-specific rules belong in gitignored `~/.claude/rules/local/` (symlinked from `~/.claude/local/rules/`).
 
 ---
 
-## Permission Patterns
+## File: `.env.local` & `local/shared.env`
 
-### Tool Types
-
-| Tool         | Pattern Format         | Example                       |
-| ------------ | ---------------------- | ----------------------------- |
-| Bash         | `Bash(command:*)`      | `Bash(git commit:*)`          |
-| Read         | `Read(path:*)`         | `Read(//c/Users/**)`          |
-| Write        | `Write(path:*)`        | `Write(./src/**)`             |
-| Edit         | `Edit(path:*)`         | `Edit(./src/**)`              |
-| Glob         | `Glob(pattern:*)`      | `Glob(**/*.ts)`               |
-| Grep         | `Grep(pattern:*)`      | `Grep(TODO:*)`                |
-| WebFetch     | `WebFetch(domain:*)`   | `WebFetch(domain:github.com)` |
-| WebSearch    | `WebSearch`            | `WebSearch`                   |
-| Skill        | `Skill(name)`          | `Skill(debug-like-expert)`    |
-| SlashCommand | `SlashCommand(/cmd:*)` | `SlashCommand(/run-prompt:*)` |
-
-### Wildcards
-
-| Pattern | Meaning                         |
-| ------- | ------------------------------- |
-| `*`     | Match anything in this position |
-| `**`    | Match any path depth            |
-| `:*`    | Match any arguments             |
-
----
-
-## Modifying Settings
-
-### Via Claude Code Commands
-
-```bash
-/permissions          # Manage tool permissions
-/config              # General configuration
-/model               # Change model
-/statusline          # Configure status line
-/output-style        # Change output formatting
-```
-
-### Via Direct Edit
-
-Edit `~/.claude/settings.json` directly. Changes take effect immediately (no restart needed).
-
-### Via CLI
-
-```bash
-claude config set <key> <value>
-claude allow "Bash(npm run build)"
-```
-
----
-
-## Validation
-
-Run `/doctor` to check for configuration issues.
-
-Common problems:
-
-- Invalid JSON syntax
-- Unknown setting keys
-- Permission patterns with typos
-
----
-
-## File: `.env.local`
-
-**Location:** `~/.claude/.env.local`
-
-**Purpose:** Machine-specific configuration (gitignored).
-
-Each machine can have its own `.env.local` with settings that don't sync across devices.
-
-**Setup:**
+Both files are gitignored. Toolkit hooks and scripts read `.env.local` first (host-specific), then fall back to `local/shared.env` (shared across your machines). Copy [`.env.example`](../.env.example) to get started:
 
 ```bash
 cp ~/.claude/.env.example ~/.claude/.env.local
 ```
 
-**Currently supported:**
-
-| Variable              | Used By              | Description                              |
-| --------------------- | -------------------- | ---------------------------------------- |
-| `CUSTOM_PROJECT_DIRS` | `_pull-all-repos.sh` | Comma-separated directories to pull from |
-
-See `.env.example` for the full template.
-
----
-
-## Hooks Configuration
-
-The `hooks` section in `settings.json` defines Claude Code lifecycle hooks.
-
-### Currently Configured Hooks
-
-See [`hooks/README.md`](../hooks/README.md) for the current hook list, what each one does, and its token and time cost. Every entry goes through `hooks/run-hook.js`, which also runs optional private hooks from `local/hooks/`.
-
-
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `CUSTOM_PROJECT_DIRS` | unset | Comma-separated project roots scanned by `_pull-all-repos.sh` and repo-health hooks |
+| `GITHUB_OWNERS` | unset | Comma-separated GitHub owners eligible for session-end checkpoint/push and custom push policy |
+| `REPO_PUSH_COMMAND` | unset | Custom push command (instead of `git push`) for owned repos |
+| `PULL_INTERVAL_HOURS` | `24` | Background pull cadence (`0` disables) |
+| `PULL_CUSTOM_PROJECT_DIRS` | `1` | `0` skips custom project dirs during background pull |
+| `PLUGIN_AUTOINSTALL` | `1` | `0` disables background plugin install/update |
+| `LSP_AUTOINSTALL` | `1` | `0` disables automatic global LSP binary installation |
+| `SESSION_END_AUTOPUSH` | `1` | `0` checkpoints without pushing |
+| `DAILY_MAINTENANCE` | `1` | `0` disables daily usage rollup and commit sweep |
 
 ---
 
-## Model Setting
+## File: `.claude.json` & `.mcp.json`
 
-```json
-{
-  "model": "opus"
-}
-```
+Both are gitignored and local to each machine. No MCP servers are configured by default to keep startup context lean. Add project or user MCP servers on demand via `claude mcp add` (see [MCP-SERVERS.md](./MCP-SERVERS.md)).
 
-| Value      | Model           | Best For                            |
-| ---------- | --------------- | ----------------------------------- |
-| `"opus"`   | Claude Opus 4.5 | Complex tasks, architecture, review |
-| `"sonnet"` | Claude Sonnet   | General coding, faster responses    |
-| `"haiku"`  | Claude Haiku    | Quick tasks, minimal latency        |
+---
+
+## Model & Effort Configuration
+
+Model and effort preferences belong in your active Claude Code configuration (`/model`, `/config`, or `local/settings.overlay.json`), never hard-coded in public toolkit instructions. Run `/doctor` inside Claude Code to validate your merged `settings.json` and plugin configuration.
 
 ---
 
 ## See Also
 
-- [MCP-SERVERS.md](./MCP-SERVERS.md) - MCP server details
-- [SETUP-GUIDE.md](./SETUP-GUIDE.md) - Initial setup
-- [MAINTENANCE.md](./MAINTENANCE.md) - Ongoing maintenance
-- [../hooks/README.md](../hooks/README.md) - Hook lifecycle and details
+- [hooks/README.md](../hooks/README.md) — Hook lifecycle, guards, and token costs
+- [local.example/README.md](../local.example/README.md) — Private layer setup and overlay template
+- [SECURITY.md](./SECURITY.md) — Public exposure policy and gitignored files
+- [SETUP-GUIDE.md](./SETUP-GUIDE.md) — First-time installation walkthrough
+- [MCP-SERVERS.md](./MCP-SERVERS.md) — Optional MCP server setup and token cost

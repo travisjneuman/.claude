@@ -38,8 +38,11 @@ export function isPlaceholderValue(value) {
 const REAL_SECRET_PATTERNS = [
   { re: /\bsk-ant-[A-Za-z0-9_-]{20,}\b/g },
   { re: /\bsk-proj-[A-Za-z0-9_-]{20,}\b/g },
+  { re: /\bsk-svcacct-[A-Za-z0-9_-]{20,}\b/g },
+  { re: /\b(?:sk|rk)_live_[A-Za-z0-9]{24,}\b/g },
   { re: /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b/g },
   { re: /\bgithub_pat_[A-Za-z0-9_]{20,}\b/g },
+  { re: /\bglpat-[A-Za-z0-9_-]{20,}\b/g },
   { re: /\bxai-[A-Za-z0-9_-]{20,}\b/g },
   { re: /\bAIza[0-9A-Za-z_-]{35}\b/g },
   { re: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g },
@@ -48,15 +51,19 @@ const REAL_SECRET_PATTERNS = [
   { re: /\bsntrys_[A-Za-z0-9_=+-]{20,}\b/g },
   { re: /\bcfut_[A-Za-z0-9_-]{20,}\b/g },
   { re: /\bnpm_[A-Za-z0-9]{20,}\b/g },
+  { re: /\bpypi-AgEIcHlwaS5vcmc[A-Za-z0-9_-]{20,}\b/g },
+  { re: /\bhf_[A-Za-z]{34}\b/g },
+  { re: /\bdop_v1_[a-f0-9]{64}\b/g },
+  { re: /\bSG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}\b/g },
   { re: /-----BEGIN (?:[A-Z0-9 ]{1,32} )?PRIVATE KEY-----/g },
   { re: /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g },
 ];
 
 // ReDoS-safe built-in detectors for personal paths, Tailscale endpoints, and RFC-1918 IPs.
 const BUILTIN_PRIVATE_LINE_PATTERNS = [
-  { re: /\/Users\/(?!username\b|user\b|your[-_]?name\b|example\b|<)[A-Za-z0-9._-]{2,64}(?:\/|\b)/g },
-  { re: /\/home\/(?!username\b|user\b|your[-_]?name\b|example\b|<)[A-Za-z0-9._-]{2,64}(?:\/|\b)/g },
-  { re: /[A-Za-z]:\\Users\\(?!username\b|user\b|your[-_]?name\b|example\b|<)[A-Za-z0-9._-]{2,64}(?:\\|\b)/g },
+  { re: /\/Users\/(?!username\b|user\b|you\b|name\b|your[-_]?name\b|example\b|<)[A-Za-z0-9._-]{2,64}(?:\/|\b)/g },
+  { re: /\/home\/(?!username\b|user\b|you\b|name\b|your[-_]?name\b|example\b|<)[A-Za-z0-9._-]{2,64}(?:\/|\b)/g },
+  { re: /[A-Za-z]:[\\/]Users[\\/](?!username\b|user\b|you\b|name\b|your[-_]?name\b|example\b|<)[A-Za-z0-9._-]{2,64}(?:[\\/]|$|\b)/g },
   { re: /\b(?!example\.ts\.net\b)[a-z0-9-]{1,63}\.ts\.net\b/gi },
   { re: /\b100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b/g },
   {
@@ -205,8 +212,9 @@ function grep(patterns, text, publicContacts = new Set()) {
     input: text, encoding: "utf8", maxBuffer: 16 * 1024 * 1024, stdio: ["pipe", "pipe", "ignore"],
   });
   if (result.error || ![0, 1].includes(result.status)) throw new Error("Private pattern gate failed; refusing publication.");
-  const matches = result.status === 0 ? result.stdout.replace(/\n$/, "").split("\n") : [];
-  for (const record of matches) {
+  const matches = result.status === 0 ? result.stdout.replace(/\r?\n$/, "").split("\n") : [];
+  for (const rawRecord of matches) {
+    const record = rawRecord.replace(/\r$/, "");
     const match = /^([0-9]+):([\s\S]*)$/.exec(record);
     const line = Number(match?.[1]);
     if (!match || !Number.isSafeInteger(line) || line < 1) throw new Error("Private pattern gate failed; refusing publication.");

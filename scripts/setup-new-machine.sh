@@ -41,6 +41,9 @@ fi
 # ═══════════════════════════════════════════════════════════════════════════════
 echo -e "${YELLOW}Step 1/5: Cloning marketplace repos from the manifest (local-only, no_push)...${NC}"
 bash scripts/setup-hooks.sh >/dev/null
+if [ -f scripts/build-settings.mjs ] && command -v node >/dev/null 2>&1; then
+    node scripts/build-settings.mjs --quiet || true
+fi
 bash scripts/init-marketplaces.sh || echo -e "${YELLOW}  ⚠ Some marketplace clones failed (non-critical)${NC}"
 echo -e "${GREEN}  ✓ Marketplaces initialized${NC}"
 

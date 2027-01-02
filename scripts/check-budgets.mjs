@@ -48,7 +48,7 @@ for (const name of tiers.core_skills || []) {
 for (const name of tiers.core_commands || []) core += description(path.join(root, "commands", `${name}.md`)).length;
 usage.coreDescriptionChars = core;
 
-const overrides = JSON.parse(read(path.join(root, "settings.json")) || "{}").skillOverrides || {};
+const overrides = JSON.parse(read(path.join(root, "settings.base.json")) || "{}").skillOverrides || {};
 usage.nameOnlyEntries = Object.values(overrides).filter((v) => v === "name-only").length;
 
 usage.claudeMdLines = read(path.join(root, "CLAUDE.md")).split("\n").length;

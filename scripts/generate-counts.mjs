@@ -68,7 +68,7 @@ function parseOptions(argv) {
     throw new Error("--sync-consumers requires an explicit --travis-repo and/or --portfolio-repo destination.");
   }
   if (parsed.has("--sync-images") && (!parsed.has("--write") || !parsed.has("--renderer-path") || !parsed.has("--image-output-dir"))) {
-    throw new Error("--sync-images requires --write, --renderer-path and --image-output-dir (approved DESK work folder).");
+    throw new Error("--sync-images requires --write, --renderer-path and --image-output-dir (approved external media work folder).");
   }
   if (!parsed.has("--sync-images") && (parsed.has("--renderer-path") || parsed.has("--image-output-dir"))) {
     throw new Error("Renderer options require --sync-images.");
@@ -528,7 +528,7 @@ function preflight() {
     if (path.dirname(output).toLowerCase() !== policy.jobsRoot.toLowerCase() ||
         !/^[a-z0-9]+(?:-[a-z0-9]+)*-\d{4}-\d{2}-\d{2}$/i.test(path.basename(output)) || !fs.statSync(output).isDirectory() ||
         !process.env.TJN_MEDIA_WORK || path.resolve(process.env.TJN_MEDIA_WORK).toLowerCase() !== output.toLowerCase()) {
-      throw new Error("Image output must be the existing dated Jobs work folder supplied by desk-run via TJN_MEDIA_WORK.");
+      throw new Error("Image output must be the existing dated work folder supplied via TJN_MEDIA_WORK.");
     }
     for (let cursor = output; cursor !== path.dirname(cursor); cursor = path.dirname(cursor)) {
       if (fs.lstatSync(cursor).isSymbolicLink() || fs.existsSync(path.join(cursor, ".git"))) {

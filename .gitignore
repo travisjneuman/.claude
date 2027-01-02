@@ -195,6 +195,8 @@ state/
 .dev.vars*
 *.p8
 *.p12
+*.pfx
+*.jks
 *.pem
 *.key
 id_rsa
@@ -202,6 +204,8 @@ id_ed25519
 id_ecdsa
 service-account*.json
 .netrc
+.npmrc
+.pypirc
 .env.production
 auth.json
 

@@ -12,18 +12,18 @@ const changed = [];
 
 // Rendering is an explicit production operation, never a commit-time check.
 if (!args.has("--write") || args.has("--check")) {
-  throw new Error("Use --write on the approved media host through desk-run; no check/render mode is supported.");
+  throw new Error("Use --write on the approved media host through the media job runner; no check/render mode is supported.");
 }
 const policy = loadMediaRoutingPolicy();
 const work = process.env.TJN_MEDIA_WORK;
-if (!work || !path.isAbsolute(work)) throw new Error("desk-run must set TJN_MEDIA_WORK to an absolute dated production folder.");
+if (!work || !path.isAbsolute(work)) throw new Error("TJN_MEDIA_WORK must be set to an absolute dated production folder.");
 const workRoot = path.resolve(work);
 if (work.toLowerCase() !== workRoot.toLowerCase()) {
   throw new Error("Production job must use its canonical lexical spelling, without removed path components.");
 }
 if (path.dirname(workRoot).toLowerCase() !== policy.jobsRoot.toLowerCase() ||
     !/^[a-z0-9]+(?:-[a-z0-9]+)*-\d{4}-\d{2}-\d{2}$/i.test(path.basename(workRoot))) {
-  throw new Error("Production must use a dated desk-run job under the approved jobs root.");
+  throw new Error("Production must use a dated job folder under the approved jobs root.");
 }
 for (let cursor = workRoot; ; cursor = path.dirname(cursor)) {
   const stat = fs.lstatSync(cursor);
@@ -43,7 +43,7 @@ function assertOutputPath(file, directory = false) {
   const target = path.resolve(file);
   const relative = path.relative(workRoot, target);
   if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative) || (!relative && !directory)) {
-    throw new Error("Image output must stay inside TJN_MEDIA_WORK, never inside a repo or Proton.");
+    throw new Error("Image output must stay inside TJN_MEDIA_WORK, never inside a repo or cloud-sync folder.");
   }
   let current = workRoot;
   const parts = relative ? relative.split(path.sep) : [];

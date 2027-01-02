@@ -24,27 +24,34 @@
 set -u
 [ "${CLAUDE_TOOLKIT_SKIP_SESSION_END:-}" = "1" ] && exit 0
 
-SCRIPT_DIR="$HOME/.claude"
+SCRIPT_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 mkdir -p "$SCRIPT_DIR/logs"
 LOG="$SCRIPT_DIR/logs/departure.log"
 
 if [ "${SESSION_END_DETACHED:-}" != "1" ]; then
-  SESSION_END_DETACHED=1 nohup bash "$0" >/dev/null 2>&1 </dev/null &
+  SESSION_END_DETACHED=1 CLAUDE_CONFIG_DIR="$SCRIPT_DIR" nohup bash "$0" >/dev/null 2>&1 </dev/null &
   exit 0
 fi
 
-env_get() { grep -h "^$1=" "$HOME/.claude/.env.local" "$HOME/.claude/local/shared.env" 2>/dev/null | head -1 | cut -d'=' -f2- | sed -e 's/^["'"'"']//' -e 's/["'"'"']$//'; }
+env_get() { grep -h "^$1=" "$SCRIPT_DIR/.env.local" "$SCRIPT_DIR/local/shared.env" 2>/dev/null | head -1 | cut -d'=' -f2- | sed -e 's/^["'"'"']//' -e 's/["'"'"']$//'; }
 GITHUB_OWNERS=$(env_get GITHUB_OWNERS)
 REPO_PUSH_COMMAND=$(env_get REPO_PUSH_COMMAND)
 AUTOPUSH=$(env_get SESSION_END_AUTOPUSH); AUTOPUSH=${AUTOPUSH:-1}
 [ -z "$GITHUB_OWNERS" ] && exit 0
 
-# Only one departure run at a time per machine.
+# Only one departure run at a time per machine; recover a stale lock (>60m) left by a crash.
 LOCK="$SCRIPT_DIR/logs/.departure.lock"
-if ! mkdir "$LOCK" 2>/dev/null; then exit 0; fi
+if ! mkdir "$LOCK" 2>/dev/null; then
+  if [ -n "$(find "$LOCK" -maxdepth 0 -mmin +60 2>/dev/null)" ]; then
+    rmdir "$LOCK" 2>/dev/null || true
+    mkdir "$LOCK" 2>/dev/null || exit 0
+  else
+    exit 0
+  fi
+fi
 trap 'rmdir "$LOCK" 2>/dev/null' EXIT
 
-SECRET_RE='AKIA[0-9A-Z]{16}|sk-(ant-|proj-)?[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|glpat-[A-Za-z0-9_-]{20}|xox[bpors]-[A-Za-z0-9-]{10,}|-----BEGIN[A-Z ]*PRIVATE KEY'
+SECRET_RE='(AKIA|ASIA)[0-9A-Z]{16}|sk-(ant-|proj-|svcacct-)?[A-Za-z0-9_-]{20,}|(sk|rk)_live_[A-Za-z0-9]{24,}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|glpat-[A-Za-z0-9_-]{20,}|xai-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{35}|xox[bpors]-[A-Za-z0-9-]{10,}|sntrys_[A-Za-z0-9_=+-]{20,}|cfut_[A-Za-z0-9_-]{20,}|npm_[A-Za-z0-9]{20,}|pypi-AgEIcHlwaS5vcmc[A-Za-z0-9_-]{20,}|hf_[A-Za-z]{34}|dop_v1_[a-f0-9]{64}|SG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}|-----BEGIN[A-Z0-9 ]*PRIVATE KEY'
 
 log() { echo "$(date '+%Y-%m-%d %H:%M') $*" >> "$LOG"; }
 

@@ -7,14 +7,14 @@
 # - Fast-forward only. Never commits, pushes, merges, or discards anything.
 # - Output goes to ~/.claude/logs/pull-repos.log, not into Claude's context.
 
-CLAUDE_DIR="$HOME/.claude"
+CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 LOGDIR="$CLAUDE_DIR/logs"
 LOGFILE="$LOGDIR/pull-repos.log"
 STAMP="$LOGDIR/.last-pull"
 SCRIPT="$CLAUDE_DIR/_pull-all-repos.sh"
-# Settings: host file (~/.claude/.env.local) wins over the shared private layer
-# (~/.claude/local/shared.env). Both are gitignored.
-env_get() { grep -h "^$1=" "$HOME/.claude/.env.local" "$HOME/.claude/local/shared.env" 2>/dev/null | head -1 | cut -d'=' -f2- | sed -e 's/^["'"'"']//' -e 's/["'"'"']$//'; }
+# Settings: host file ($CLAUDE_DIR/.env.local) wins over the shared private layer
+# ($CLAUDE_DIR/local/shared.env). Both are gitignored.
+env_get() { grep -h "^$1=" "$CLAUDE_DIR/.env.local" "$CLAUDE_DIR/local/shared.env" 2>/dev/null | head -1 | cut -d'=' -f2- | sed -e 's/^["'"'"']//' -e 's/["'"'"']$//'; }
 
 [ -f "$SCRIPT" ] || exit 0
 mkdir -p "$LOGDIR"

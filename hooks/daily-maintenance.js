@@ -22,7 +22,7 @@ const os = require("os");
 const { spawn, spawnSync } = require("child_process");
 
 const HOME = os.homedir();
-const CLAUDE = path.join(HOME, ".claude");
+const CLAUDE = process.env.CLAUDE_CONFIG_DIR ? path.resolve(process.env.CLAUDE_CONFIG_DIR) : path.join(HOME, ".claude");
 const LOGS = path.join(CLAUDE, "logs");
 const STAMP = path.join(LOGS, ".last-daily-maintenance");
 
@@ -44,7 +44,7 @@ function scheduleIfDue() {
   if (Date.now() - last < 24 * 3600 * 1000) return;
   fs.mkdirSync(LOGS, { recursive: true });
   fs.writeFileSync(STAMP, String(Date.now()));
-  const child = spawn(process.execPath, [__filename, "--run"], { detached: true, stdio: "ignore", env: { ...process.env, HOME } });
+  const child = spawn(process.execPath, [__filename, "--run"], { detached: true, stdio: "ignore", env: { ...process.env, HOME, CLAUDE_CONFIG_DIR: CLAUDE } });
   child.unref();
 }
 
@@ -116,11 +116,18 @@ function run() {
   const sweep = path.join(CLAUDE, "hooks", "session-end-repo-health.sh");
   if (fs.existsSync(sweep)) {
     let bash = "bash";
-    const gitBash = "C:\\Program Files\\Git\\bin\\bash.exe";
-    if (process.platform === "win32" && fs.existsSync(gitBash)) bash = gitBash;
-    const r = spawnSync(bash, [sweep.replace(/\\/g, "/")], { env: { ...process.env, HOME, SESSION_END_DETACHED: "1" }, stdio: "ignore", timeout: 15 * 60 * 1000 });
+    if (process.platform === "win32") {
+      for (const p of ["C:\\Program Files\\Git\\usr\\bin\\bash.exe", "C:\\Program Files\\Git\\bin\\bash.exe"]) {
+        if (fs.existsSync(p)) { bash = p; break; }
+      }
+    }
+    const r = spawnSync(bash, [sweep.replace(/\\/g, "/")], { env: { ...process.env, HOME, CLAUDE_CONFIG_DIR: CLAUDE, SESSION_END_DETACHED: "1" }, stdio: "ignore", timeout: 15 * 60 * 1000 });
     note(`commit-everything sweep exit ${r.status}`);
   }
+  try {
+    const lines = fs.readFileSync(log, "utf8").split("\n");
+    if (lines.length > 2000) fs.writeFileSync(log, lines.slice(-500).join("\n"));
+  } catch {}
 }
 
 if (process.argv.includes("--run")) run();

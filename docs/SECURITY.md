@@ -8,7 +8,7 @@ category: operations
 
 This document explains the security decisions made when this repository was made public, and why certain files are gitignored.
 
-**Last Updated:** November 2026 (trust model added; the sections below are the December 2025 publication audit and still apply)
+**Last Updated:** January 2027 (`settings.base.json` split and public-safety hardening; historical 2025 audit notes preserved below)
 
 ## Trust model
 
@@ -116,18 +116,11 @@ The `.vscode/` folder contained `settings.json` with:
 
 **Impact:** Local network topology not exposed.
 
-#### 4. `settings.json` (Root - Toolkit Config)
+#### 4. `settings.base.json` (Tracked) vs `settings.json` (Gitignored)
 
-**Important:** This file IS tracked and SHOULD remain tracked.
+Public toolkit defaults live in the tracked **`settings.base.json`** (permissions, public hook wiring, skill tiers, telemetry-off `env` flags). Personal plugins, model/theme preferences, and host-specific hooks live in the gitignored **`local/settings.overlay.json`**. `scripts/build-settings.mjs` merges both into the gitignored **`settings.json`** that Claude Code reads.
 
-**Why it's different:** Unlike `vscode/settings.json`, the root `settings.json` contains Claude Code toolkit configuration:
-
-- Permission allow/deny lists
-- Enabled plugins
-- Hook configurations
-- MCP server defaults
-
-**These are not personal data** - they're the toolkit's functionality configuration that users want when cloning this repo.
+This guarantees personal plugins, private environment variables, and machine-specific overrides can never leak into the public repository, while `scripts/hooks/staged-public-safety.mjs` explicitly blocks staging `settings.json`.
 
 ---
 
@@ -238,18 +231,20 @@ grep -r "/Users/<your-username>\|/home/<your-username>" --include="*.json" --inc
 
 ## Summary
 
-| File/Folder                        | Status        | Reason                              |
-| ---------------------------------- | ------------- | ----------------------------------- |
-| `settings.json`                    | ✅ Tracked    | Toolkit config (permissions, hooks) |
-| `settings.local.json`              | ❌ Gitignored | Personal overrides                  |
-| `vscode/README.md`                 | ✅ Tracked    | Documentation                       |
-| `vscode/setup-vscode-settings.ps1` | ✅ Tracked    | Portable setup script               |
-| `vscode/settings.json`             | ❌ Gitignored | Contains local paths/IPs            |
-| `.vscode/`                         | ❌ Gitignored | VSCode workspace folder             |
-| `.archive/`                        | ❌ Gitignored | Personal project archives           |
-| `.mcp.json`                        | ❌ Gitignored | Platform-specific MCP config        |
-| `plans/`                           | ❌ Gitignored | User-specific planning docs         |
-| `tasks/`                           | ❌ Gitignored | User-specific task files            |
+| File/Folder                        | Status        | Reason                                           |
+| ---------------------------------- | ------------- | ------------------------------------------------ |
+| `settings.base.json`               | ✅ Tracked    | Public toolkit defaults (permissions, hooks, tiers) |
+| `settings.json`                    | ❌ Gitignored | Built locally from `settings.base.json` + overlay |
+| `local/settings.overlay.json`      | ❌ Gitignored | Private personal/host settings overlay           |
+| `settings.local.json`              | ❌ Gitignored | Personal overrides                               |
+| `vscode/README.md`                 | ✅ Tracked    | Documentation                                    |
+| `vscode/setup-vscode-settings.ps1` | ✅ Tracked    | Portable setup script                            |
+| `vscode/settings.json`             | ❌ Gitignored | Contains local paths/IPs                         |
+| `.vscode/`                         | ❌ Gitignored | VSCode workspace folder                          |
+| `.archive/`                        | ❌ Gitignored | Personal project archives                        |
+| `.mcp.json`                        | ❌ Gitignored | Platform-specific MCP config                     |
+| `plans/`                           | ❌ Gitignored | User-specific planning docs                      |
+| `tasks/`                           | ❌ Gitignored | User-specific task files                         |
 
 ---
 

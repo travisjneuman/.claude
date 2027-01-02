@@ -19,7 +19,7 @@ Validation in this repo is by review, not tests (see `CLAUDE.md`). An executor c
 | 07 | No opt-out for background plugin and language-server installs; trust model undocumented | DX / Security | DONE |
 | 08 | README version, quick start, and `agents/README.md` out of step with the tree | Docs | DONE |
 | 09 | Published counts lagged the tree (180 skills published, 183 existed; hook matcher text) | Correctness | DONE 2026-11-10 (authorized refresh: 183 skills, 10 agents, 86 repos, 11,300+ marketplace skills) |
-| 10 | `settings.json` mixes toolkit defaults with the maintainer's own choices | DX | IN PROGRESS (groundwork shipped, dormant) |
+| 10 | `settings.json` mixes toolkit defaults with the maintainer's own choices | DX | DONE (`settings.base.json` split shipped in `cfe4767`; downstream scripts & docs updated) |
 | 11 | Tier tuning moved agents without updating what describes them | Debt | DONE (agents are report-only by default) |
 | 12 | `setup-new-machine.sh` and the setup docs describe an older marketplace model | Docs / Debt | TODO |
 | 13 | `docs/` carries superseded and overlapping guides | Docs | TODO |
@@ -33,10 +33,10 @@ Validation in this repo is by review, not tests (see `CLAUDE.md`). An executor c
 | 21 | Literal `$1`-style text in skills is replaced by arguments | Correctness | WON'T FIX by escaping (it would regress other agents that read these files); see "Considered and rejected" |
 | 22 | Four unanswered community items; no security policy | Community | `SECURITY.md` and private vulnerability reporting DONE; triage is the owner's (assessment below) |
 | 23 | Project-folder push policy still lives in the public pull script | Debt | DONE differently: kept, entirely opt-in through `GITHUB_OWNERS`; the leftover `.openclaw` rule is removed |
-| 24 | Hooks assume `~/.claude`; `CLAUDE_CONFIG_DIR` is not honored | DX | TODO (low priority) |
+| 24 | Hooks assume `~/.claude`; `CLAUDE_CONFIG_DIR` is not honored | DX | DONE (`run-hook.js` and all public hooks now honor `CLAUDE_CONFIG_DIR`) |
 | 25 | Unreferenced files: `bin/prettier-hook.js`, `bin/setup.ps1` | Debt | TODO (archive, don't delete) |
 
-Recommended order for the open items: 10 (second release, not before 2026-11-24), 12, 13. Items 14, 24 and 25 only when those files are being edited anyway.
+Recommended order for the remaining open items: 12, 13. Items 14 and 25 only when those files are being edited anyway.
 
 ## Open items
 
@@ -132,7 +132,7 @@ The table below is the roadmap as written before those changes.
 | E8 | Offer the plugin as domain bundles (several marketplace entries, each listing skill folders in its `skills` array) beside the all-in-one | Listings that fit the budget: 183 descriptions are about 43,000 chars, and the listing budget is 1% of the context window, so most descriptions are dropped | Skills doc, "Skill descriptions are cut short"; plugin manifest reference, `skills` | M / low |
 | E9 | Website: add `website/public/_headers` so hashed `/_next/static/*` files are cached as immutable; stop embedding 5,000 chars of every skill in `/skills` (load detail on demand or trim); move `og-image-backup.png` (1.6 MB) out of `public/` into `archive/` | Repeat visits re-validate every asset today; `/skills` is 425 KB compressed HTML | Response headers show `max-age=0, must-revalidate` on a hashed chunk; `curl` sizes | S to M / low |
 | E10 | Optional "lite" marketplace mode for other users: sparse, blob-filtered clones of only the skill files | Disk: the 86 clones are 4.4 GB here, 2.5 GB of it in five repos | `du` of `plugins/marketplaces` | M / medium. The count pipeline needs full local blobs, so the maintainer's hosts keep full clones |
-| E11 | Status line: read `.git/HEAD` instead of starting `git` on every render; repo-health banner: remember the repo list between sessions | Milliseconds per render and per session start | `hooks/statusline.js`, `hooks/session-start-repo-health.sh` | S / low |
+| E11 | Status line: read `.git/HEAD` instead of starting `git` on every render; repo-health banner: remember the repo list between sessions | Milliseconds per render and per session start | `hooks/statusline.js` (DONE: reads `.git/HEAD` directly), `hooks/session-start-repo-health.sh` (open) | S / low |
 
 Outside this repo but larger than anything in it, for the maintainer: the private owner rules are 19,595 chars (about 4,900 tokens) in every session and every subagent, twice the size of `CLAUDE.md`; and the 384 deferred tool names come from the desktop app and connectors (`/mcp` shows which can be turned off).
 

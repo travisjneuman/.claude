@@ -132,9 +132,11 @@ Click the green **"Use this template"** button at the top of this repo to create
 
 ```bash
 git clone https://github.com/travisjneuman/.claude.git ~/.claude
+node ~/.claude/scripts/build-settings.mjs
+bash ~/.claude/scripts/setup-hooks.sh
 ```
 
-Already have a `~/.claude` that Claude Code created? Don't clone over it: download and run [`scripts/install-in-place.sh`](./scripts/install-in-place.sh), which turns it into a checkout and keeps your existing files.
+`build-settings.mjs` builds the gitignored `settings.json` from the tracked `settings.base.json` plus your optional private `local/settings.overlay.json`. Already have a `~/.claude` that Claude Code created? Don't clone over it: download and run [`scripts/install-in-place.sh`](./scripts/install-in-place.sh), which turns it into a checkout and keeps your existing files.
 
 ### Or: just the skills, as a plugin
 
@@ -174,15 +176,14 @@ Read this before the first session. Everything here is switched off with one lin
 
 | What | When | Turn off with |
 |------|------|---------------|
-| Claude Code runs without permission prompts (`bypassPermissions`); the guard hook blocks only a short list of destructive commands in Bash and PowerShell | Every session | Change `permissions.defaultMode` in `settings.json` |
+| Claude Code runs without permission prompts (`bypassPermissions`); the guard hook blocks only a short list of destructive commands in Bash and PowerShell | Every session | Override `permissions.defaultMode` in `local/settings.overlay.json` (or edit `settings.base.json`), then run `node scripts/build-settings.mjs` |
 | Fast-forward pull of `~/.claude` from its `origin`, and of the marketplace clones | Background, at most daily | `PULL_INTERVAL_HOURS=0` |
-| Install and update the plugins `settings.json` enables | After that pull | `PLUGIN_AUTOINSTALL=0` |
-| Install missing language servers for the LSP plugins (`npm install -g`, or `pacman` where passwordless sudo exists) | After that pull | `LSP_AUTOINSTALL=0` |
+| Install and update any plugins enabled in your built `settings.json` | After that pull | `PLUGIN_AUTOINSTALL=0` |
+| Install missing language servers for enabled LSP plugins (`npm install -g`, or `pacman` where passwordless sudo exists) | After that pull | `LSP_AUTOINSTALL=0` |
 | Tally which skills, agents, and commands were used (names and counts only, stays on your machine) | Daily | `DAILY_MAINTENANCE=0` |
-| Session transcripts are kept instead of deleted after 30 days (`cleanupPeriodDays` is 36500) | Always | Lower `cleanupPeriodDays` in `settings.json` |
-| Commit and push pending work in repos you own | Session end and daily, **only after you set `GITHUB_OWNERS`** | Leave `GITHUB_OWNERS` unset, or `SESSION_END_AUTOPUSH=0` |
+| Commit and push pending work in repos you own | Daily (and at session end when wired in `local/settings.overlay.json`), **only after you set `GITHUB_OWNERS`** | Leave `GITHUB_OWNERS` unset, or `SESSION_END_AUTOPUSH=0` |
 
-**Trust model.** The daily pull brings in whatever the `origin` of your `~/.claude` publishes, including hook scripts that then run on your machine. If you cloned this repo directly, that origin is this repo. If you'd rather review changes first, use the template (your copy becomes the origin and you merge upstream when you choose) or set `PULL_INTERVAL_HOURS=0` and pull by hand. `settings.json` is the maintainer's working configuration: review its `enabledPlugins`, `env`, and `permissions` and make them yours. Marketplace clones are other people's repositories, pulled at their latest commit and unreviewed; Claude can read and follow a skill from one. That is intended for a full-access setup, and [SECURITY.md](./SECURITY.md) says how to narrow it.
+**Trust model.** The daily pull brings in whatever the `origin` of your `~/.claude` publishes, including hook scripts that then run on your machine. If you cloned this repo directly, that origin is this repo. If you'd rather review changes first, use the template (your copy becomes the origin and you merge upstream when you choose) or set `PULL_INTERVAL_HOURS=0` and pull by hand. `settings.base.json` holds public toolkit defaults only (permissions, hooks, skill tiers, and telemetry-off `env` flags — no personal plugins, model choices, or host paths); `scripts/build-settings.mjs` merges it with your optional gitignored `local/settings.overlay.json` into `settings.json`. Marketplace clones are other people's repositories, pulled at their latest commit and unreviewed; Claude can read and follow a skill from one. That is intended for a full-access setup, and [SECURITY.md](./SECURITY.md) says how to narrow it.
 
 ---
 
@@ -260,8 +261,8 @@ Hooks run automatically; most cost zero tokens:
 ```
 Session Start
   ├── Daily background pull (~/.claude, marketplaces, optional project repos)
-  ├── Repo health banner (only when something needs attention)
-  └── Private local hook (optional, from local/)
+  ├── Private local hook (optional, from local/)
+  └── Repo health banner (optional, wire session-start-repo-health.sh in local/settings.overlay.json)
 
 Before Bash / PowerShell / Write / Edit
   └── Guard: blocks root rm -rf, force push, reset --hard, secret-file writes, AI trailers
@@ -272,11 +273,11 @@ After File Edits
 After Each Response
   └── Once a day per machine: usage tally + commit-everything sweep (background)
 
-Session End
+Session End (optional overlay)
   └── Commit all pending work in configured owned repos, then push when repository state permits; log conflicts, possible secrets, and push blockers
 
 Status bar
-  └── model · effort · folder (branch) · context % · 5h/7d usage · cost
+  └── model · effort · folder (branch) · context tokens · cache % · 5h/7d usage · cost
 ```
 
 See **[hooks/README.md](./hooks/README.md)** for the full hook reference.
@@ -363,7 +364,7 @@ No MCP servers are configured by default, which keeps every session's context le
 
 The toolkit maintains context between sessions automatically:
 
-1. **Resume** — `claude --continue` / `--resume` reopen a previous conversation (auto memory is disabled in `settings.json`; durable preferences live in `CLAUDE.md`/`AGENTS.md`); `/handoff` writes an explicit handoff note when you want one
+1. **Resume** — `claude --continue` / `--resume` reopen a previous conversation (auto memory is disabled in `settings.base.json`; durable preferences live in `CLAUDE.md`/`AGENTS.md`); `/handoff` writes an explicit handoff note when you want one
 2. **Repo health** — `session-start-repo-health.sh` flags repos that need a pull, push, or reconciliation before you edit them
 3. **Repo sync** — `session-start-pull.sh` fast-forward pulls in the background, at most once a day
 
@@ -378,7 +379,8 @@ The toolkit maintains context between sessions automatically:
 | File | Purpose |
 |------|---------|
 | `CLAUDE.md` | Core rules: autonomy, workflow, git, safety, code standards |
-| `settings.json` | Claude Code settings, hook registrations, permissions |
+| `settings.base.json` | Tracked public toolkit defaults (permissions, hooks, skill tiers, telemetry-off `env`) |
+| `settings.json` *(gitignored)* | Built locally by `scripts/build-settings.mjs` from `settings.base.json` + optional `local/settings.overlay.json` |
 | `counts.json` | Public counts, identity lists, source revisions/digests and snapshot date |
 | `plugin.json` | Plugin metadata |
 
@@ -397,7 +399,7 @@ cp ~/.claude/.env.example ~/.claude/.env.local
 
 **Switch action mode** between proactive (default) and conservative — see `docs/reference/workflows/action-policy.md`.
 
-**Disable a hook** — edit `settings.json` and remove the hook entry.
+**Disable or override a hook** — customize `hooks` in `local/settings.overlay.json` (or edit `settings.base.json`) and run `node ~/.claude/scripts/build-settings.mjs`.
 
 ---
 
@@ -488,7 +490,7 @@ See **[CHANGELOG.md](./CHANGELOG.md)** for the full history.
 | [Count Pipeline](./docs/COUNT-PIPELINE.md) | Public populations, snapshot evidence and explicit publication |
 | [Agent Teams](./docs/AGENT-TEAMS.md) | Multi-agent coordination |
 | [MCP Servers](./docs/MCP-SERVERS.md) | MCP server reference |
-| [Configuration](./docs/CONFIGURATION.md) | Full settings.json reference |
+| [Configuration](./docs/CONFIGURATION.md) | `settings.base.json`, local overlay, and hooks reference |
 | [Folder Structure](./docs/FOLDER-STRUCTURE.md) | Directory layout and purpose |
 | [Skills Index](./skills/MASTER_INDEX.md) | All skills with descriptions |
 | [Agents Index](./agents/README.md) | All agents with descriptions |

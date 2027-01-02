@@ -6,22 +6,47 @@
 // size); cache shows the prompt-cache hit ratio, or "cold" once it expires.
 const fs = require("fs");
 const path = require("path");
-const { execFileSync } = require("child_process");
 
 let d = {};
 try {
   d = JSON.parse(fs.readFileSync(0, "utf8") || "{}");
 } catch {}
 
+// Read .git/HEAD directly instead of spawning `git` on every render.
+function currentBranch(startDir) {
+  let cur = path.resolve(startDir);
+  for (;;) {
+    const dotGit = path.join(cur, ".git");
+    try {
+      const st = fs.statSync(dotGit);
+      let headPath = "";
+      if (st.isDirectory()) {
+        headPath = path.join(dotGit, "HEAD");
+      } else if (st.isFile()) {
+        const m = fs.readFileSync(dotGit, "utf8").match(/^gitdir:\s*(.+)$/m);
+        if (m) headPath = path.join(path.resolve(cur, m[1].trim()), "HEAD");
+      }
+      if (headPath) {
+        try {
+          const head = fs.readFileSync(headPath, "utf8").trim();
+          if (head.startsWith("ref: refs/heads/")) {
+            const b = head.slice("ref: refs/heads/".length);
+            return b && b !== ".invalid" ? b : "";
+          }
+          return "";
+        } catch {
+          if (st.isFile()) return "";
+        }
+      }
+    } catch {}
+    const parent = path.dirname(cur);
+    if (parent === cur) return "";
+    cur = parent;
+  }
+}
+
 const dir = d.workspace?.current_dir || d.cwd || process.cwd();
-let branch = "";
-try {
-  branch = execFileSync("git", ["-C", dir, "branch", "--show-current"], {
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "ignore"],
-    timeout: 1000,
-  }).trim();
-} catch {}
+const branch = currentBranch(dir);
 
 const pct = (v) => (typeof v === "number" ? `${Math.round(v)}%` : "");
 const kTok = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : `${Math.round(n / 1000)}k`);

@@ -22,7 +22,10 @@ cd "$CLAUDE"
 if [ -d .git ]; then
   echo "Already a checkout; pulling (fast-forward only)."
   git fetch --prune origin && git pull --ff-only
-  [ -f scripts/setup-hooks.sh ] && bash scripts/setup-hooks.sh >/dev/null
+  if [ -f scripts/setup-hooks.sh ]; then bash scripts/setup-hooks.sh >/dev/null; fi
+  if [ -f scripts/build-settings.mjs ] && command -v node >/dev/null 2>&1; then
+    node scripts/build-settings.mjs --quiet || true
+  fi
   exit 0
 fi
 
@@ -48,14 +51,24 @@ done < <(git ls-tree -r --name-only "origin/$BRANCH")
 git checkout -q -t "origin/$BRANCH"
 echo "Checked out $REPO_URL ($BRANCH) into $CLAUDE; moved $moved pre-existing file(s) to $BACKUP"
 
-# Merge back personal top-level settings the toolkit doesn't define.
-if [ -f "$BACKUP/settings.json" ] && command -v node >/dev/null 2>&1; then
+# Back up any pre-existing gitignored settings.json before build-settings.mjs merges into it.
+if [ -f settings.json ] && [ ! -f "$BACKUP/settings.json" ]; then
+  mkdir -p "$BACKUP"
+  cp -p settings.json "$BACKUP/settings.json"
+fi
+
+# Build gitignored settings.json from settings.base.json (+ optional local overlay),
+# preserving top-level keys from any pre-existing settings.json.
+if [ -f scripts/build-settings.mjs ] && command -v node >/dev/null 2>&1; then
+  node scripts/build-settings.mjs --quiet || true
+fi
+if [ -f "$BACKUP/settings.json" ] && [ -f settings.json ] && command -v node >/dev/null 2>&1; then
   node -e '
     const fs=require("fs");const [oldP,newP]=process.argv.slice(1);
     const o=JSON.parse(fs.readFileSync(oldP,"utf8"));const n=JSON.parse(fs.readFileSync(newP,"utf8"));
     const added=Object.keys(o).filter(k=>!(k in n));for(const k of added)n[k]=o[k];
     fs.writeFileSync(newP,JSON.stringify(n,null,2)+"\n");
-    if(added.length)console.log("Merged personal settings keys: "+added.join(", ")+" (review with git diff settings.json)");
+    if(added.length)console.log("Merged personal settings keys into settings.json: "+added.join(", "));
   ' "$BACKUP/settings.json" settings.json || true
 fi
 

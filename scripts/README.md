@@ -24,7 +24,7 @@ Up: [README](../README.md) · Not here: Claude Code lifecycle hooks are in [hook
 | --------------------- | --------------------------------------- | ---------------------------------------------------------- |
 | `update-counts.sh`    | Explicitly refresh public counts, source evidence, website snapshots and current numeric docs | After reviewed public source changes |
 | `generate-showcase-images.mjs` | Regenerate the `tjn.portfolio` showcase screenshots from `counts.json` (the website OG image is the static GitHub social preview) | After public showcase counts change |
-| `generate-index.mjs`  | Regenerate `INDEX.md`, `index/graph.json`, `skills/MASTER_INDEX.md` (`--write`) and the local marketplace catalog, which leaves out marketplace skills whose name, path, or description mentions Playwright or Puppeteer (prohibited) and marketplaces built on them | After adding/removing skills, agents, commands, rules, or marketplaces |
+| `generate-index.mjs`  | Regenerate `INDEX.md`, `index/graph.json`, `skills/MASTER_INDEX.md`, `settings.base.json` `skillOverrides`, `.claude-plugin/marketplace.json` (`--write`), and the local gitignored marketplace catalog | After adding/removing skills, agents, commands, rules, or marketplaces |
 | `regenerate-index.sh` | Compatibility wrapper for `generate-index.mjs --write` | Same as above                                   |
 | `install-plugins.sh`  | Install enabled plugins, update upstream-tracking ones, LSP binaries | Runs daily automatically; run after changing plugins       |
 | `_pull-all-repos.sh` (repo root) | Pull marketplace clones and re-sync their URLs and `no_push` | After upstream changes, or if remotes are misconfigured |
@@ -45,7 +45,7 @@ Up: [README](../README.md) · Not here: Claude Code lifecycle hooks are in [hook
 | `generate-counts.mjs`, `count-inventory.mjs` | Count pipeline (see [COUNT-PIPELINE.md](../docs/COUNT-PIPELINE.md)) |
 | `check-budgets.mjs`                 | Always-on context budget check; run manually (pre-commit no longer runs it) |
 | `tune-tiers.mjs`                    | Validate usage counts against `--hosts`, then rank promotions by usage. Unused entries are demoted only when every host is current and its own recorded history reaches back over the whole 30-day UTC window; one short, stale or missing host holds all demotions, and the report says why per host. Promotions don't wait for that. Use `--apply` to write. Agent moves require `--move-agents`. Exit 3 means rollback was incomplete. |
-| `build-settings.mjs`                | Builds `settings.json` from `settings.base.json` plus a private `local/settings.overlay.json`. Dormant until `settings.json` stops being tracked (see `advisor-plans/README.md`, item 10) |
+| `build-settings.mjs`                | Merges tracked `settings.base.json` plus optional private `local/settings.overlay.json` into gitignored `settings.json` (preserving top-level keys written by Claude Code) |
 | `public-output-safety.mjs`, `media-routing.mjs` | Shared libraries for publication safety and media routing; not run directly |
 
 ---
@@ -59,7 +59,7 @@ These are git hooks installed into `.git/hooks/` by `setup-hooks.sh`:
 | `pre-commit.sh`    | Marketplace/gitlink, outside-the-repo symlink, privacy, credential and ignored-runtime safety gates; no generation/tests/staging |
 | `commit-msg.sh`    | Enforce conventional commit message format                                    |
 | `pre-push.sh`      | Block force-push to master/main, warn about unsafe nested repo changes                 |
-| `post-merge.sh`    | Runs `build-settings.mjs` after a pull or merge (a no-op today); never fails a merge |
+| `post-merge.sh`    | Runs `build-settings.mjs` after a pull or merge to refresh gitignored `settings.json`; never fails a merge |
 | `staged-public-safety.mjs` | Implementation of the pre-commit safety gates (called by `pre-commit.sh`) |
 
 These are different from the Claude Code lifecycle hooks in `~/.claude/hooks/`. See [hooks/README.md](../hooks/README.md) for that system.
@@ -101,7 +101,7 @@ bash ~/.claude/scripts/setup-new-machine.sh
 ### After adding a new skill
 
 ```bash
-# Refresh discovery first if needed (also updates public settings.json).
+# Refresh discovery first if needed (also updates settings.base.json skillOverrides).
 node ~/.claude/scripts/generate-index.mjs --write
 
 # One explicit count write, from complete existing marketplace checkouts.
@@ -128,7 +128,7 @@ bash ~/.claude/scripts/init-marketplaces.sh
 
 See [COUNT-PIPELINE.md](../docs/COUNT-PIPELINE.md) for public populations, committed HEAD marketplace evidence, snapshot dates/pins, fail-closed source coverage, preflight/rollback, marker-owned profile prose and portfolio JSON. Website builds always consume the same saved canonical inventory; they do not recount local clones. `--check` is read-only, and `--write --check` is rejected. No automatic pre-commit budget/tests or regeneration remains; privacy/credential/marketplace gates still run.
 
-Image rendering is separate, DESK-only, in an approved dated `desk-run` work folder. Optional `--sync-images` requires explicit `--renderer-path` and `--image-output-dir`, with the documented renderer contract; it never implies portfolio delivery. Do not use legacy direct-to-repo rendering commands.
+Image rendering is separate, on an approved external media host in a dated work folder. Optional `--sync-images` requires explicit `--renderer-path` and `--image-output-dir`, with the documented renderer contract; it never implies portfolio delivery. Do not use legacy direct-to-repo rendering commands.
 
 ## See Also
 

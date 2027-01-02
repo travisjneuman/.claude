@@ -11,12 +11,11 @@
 //   node scripts/build-settings.mjs --stdout   print the result, write nothing
 //   (--quiet suppresses the one-line status)
 //
-// DORMANT UNTIL THE SPLIT SHIPS. While settings.json is still tracked by git, or
-// while settings.base.json does not exist, this script does nothing and exits 0.
-// It is wired in ahead of time (the pull script, the post-merge git hook, the
-// installer) so that on the day settings.json stops being tracked, the pull that
-// removes it from every checkout is followed at once by a rebuild.
-// Plan and remaining steps: advisor-plans/README.md, item 10.
+// Active: settings.base.json is tracked and settings.json is gitignored.
+// Wired into the pull script, the post-merge git hook, and the installers so
+// every checkout rebuilds settings.json automatically after updates.
+// If settings.base.json is absent or settings.json is still tracked in an
+// older fork, this script exits 0 without touching settings.json.
 //
 // Merge rules: objects merge key by key, the overlay winning; an overlay value of
 // null removes the key; arrays are replaced, except the permission lists and

@@ -181,7 +181,7 @@ try {
   for (const k of ["core_skills", "core_commands"]) {
     if (!Array.isArray(tiers?.[k]) || tiers[k].some((n) => typeof n !== "string")) throw new Error(`index/tiers.json: ${k} is not a list of names`);
   }
-  overrides = JSON.parse(read(path.join(root, "settings.json"))).skillOverrides || {};
+  overrides = JSON.parse(read(path.join(root, "settings.base.json"))).skillOverrides || {};
 } catch (e) { stop(1, `toolkit state can't be read, nothing changed: ${e.message}`); }
 
 // The closing --- must be a line of its own: "---x" or "----" inside the block does not end it.
@@ -250,7 +250,7 @@ const sidecar = (n) => path.join(skillDir(n), "agent-frontmatter.yml");
 // Why a move can't happen, or "". Looks at the disk, not the inventory: a private, ignored
 // or linked file at the destination is not ours to replace either.
 function demotionBlocked(n) {
-  if (isOff(`agent-${n}`)) return `agent-${n} is switched off in settings.json`;
+  if (isOff(`agent-${n}`)) return `agent-${n} is switched off in settings.base.json`;
   if (exists(skillDir(n)) && !fs.lstatSync(skillDir(n)).isDirectory()) return `skills/agent-${n} exists and is not a plain folder`;
   return exists(skillFile(n)) || exists(sidecar(n)) ? `skills/agent-${n} already exists` : "";
 }
@@ -374,7 +374,7 @@ const anyApplied = () => attempted.some((c) => c.state === "applied");
 let revertReason = "", incomplete = false, budgetOutput = "";
 if (attempted.length) {
   // Everything generate-index.mjs --write can touch, plus the tier list itself.
-  const generated = ["settings.json", "INDEX.md", "index/graph.json", "index/marketplace-catalog.json", "skills/MASTER_INDEX.md", ".claude-plugin/marketplace.json"];
+  const generated = ["settings.base.json", "INDEX.md", "index/graph.json", "index/marketplace-catalog.json", "skills/MASTER_INDEX.md", ".claude-plugin/marketplace.json"];
   const base = openJournal(tierChanges);
   try {
     for (const p of [tiersPath, ...generated.map((g) => path.join(root, g))]) remember(base, p);
